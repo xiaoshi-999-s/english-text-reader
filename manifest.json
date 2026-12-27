@@ -1,0 +1,19 @@
+{
+  "name": "语析 · LexiRead 英语教材课文精读工坊",
+  "short_name": "语析精读",
+  "description": "上传英语教材课文照片，自动提取中英双语核心大意、划出段落中心句、分类四六级/生僻词/熟词生义，并一步步拆解长难句与教授翻译技巧。支持 Google Gemini、自主接入任意 AI 模型及纯离线本地引擎。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F8F6F1",
+  "theme_color": "#1E3A6E",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
