@@ -3,134 +3,84 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#1E3A6E" />
+  <meta name="theme-color" content="#18181B" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="语析精读" />
-  <title>语析 · LexiRead — 英语教材课文智能精读工坊</title>
+  <title>语析 · LexiRead — 英语课文精读</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <!-- 顶部导航栏 -->
+  <!-- 极简功能顶栏 -->
   <header class="topbar" id="topbar">
     <div class="topbar-inner">
-      <div class="brand-group" id="brand-home" role="button" tabindex="0" title="返回上传与首页">
-        <img src="assets/icon.svg" alt="LexiRead Logo" class="brand-logo" />
-        <div class="brand-text">
-          <span class="brand-title">语析 · LexiRead</span>
-          <span class="brand-sub">英语教材课文精读工坊</span>
-        </div>
+      <div class="brand-group" id="brand-home" role="button" tabindex="0">
+        <span class="brand-title">语析</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-sub">LexiRead</span>
       </div>
 
       <nav class="main-nav" aria-label="主导航">
-        <button type="button" class="nav-pill active" data-view="studio">
-          <span class="nav-ico" aria-hidden="true">📷</span>
-          <span>上传课文</span>
-        </button>
-        <button type="button" class="nav-pill" data-view="reader" id="nav-reader">
-          <span class="nav-ico" aria-hidden="true">📖</span>
-          <span>精读工作台</span>
-        </button>
-        <button type="button" class="nav-pill" data-view="flashcards" id="nav-flashcards">
-          <span class="nav-ico" aria-hidden="true">🃏</span>
-          <span>词汇自测</span>
-        </button>
+        <button type="button" class="nav-pill active" data-view="studio">上传</button>
+        <button type="button" class="nav-pill" data-view="reader" id="nav-reader">精读</button>
+        <button type="button" class="nav-pill" data-view="flashcards" id="nav-flashcards">词卡</button>
         <button type="button" class="nav-pill" data-view="library" id="nav-library">
-          <span class="nav-ico" aria-hidden="true">📚</span>
-          <span>课文库</span>
-          <span class="nav-badge" id="library-count-badge">0</span>
+          课文库 <span class="nav-badge" id="library-count-badge">0</span>
         </button>
       </nav>
 
       <div class="topbar-actions">
-        <button type="button" class="engine-status-btn" id="btn-open-settings" title="切换 AI 模型 / 配置 Google Gemini / 离线引擎">
+        <button type="button" class="engine-status-btn" id="btn-open-settings" title="模型与独享配置">
           <span class="engine-dot" id="engine-dot"></span>
-          <span class="engine-label" id="engine-label">离线本地引擎</span>
-          <span class="engine-caret">▾</span>
+          <span class="engine-label" id="engine-label">离线引擎</span>
         </button>
-        <button type="button" class="icon-btn" id="btn-cycle-theme" title="切换阅读主题（纸质白 / 护眼米 / 夜间墨）" aria-label="切换阅读主题">
-          <span id="theme-icon">☀</span>
+        <button type="button" class="icon-btn" id="btn-cycle-theme" title="切换主题（白 / 护眼 / 暗色）" aria-label="切换阅读主题">
+          <span id="theme-icon">白</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- 主容器 -->
   <main class="app-main" id="app-main">
 
-    <!-- ===================== 视图 1：上传与导入工作室 ===================== -->
+    <!-- ===================== 视图 1：上传与导入（零装饰，直达功能） ===================== -->
     <section class="view-section active" id="view-studio" aria-label="上传课文">
-      <div class="studio-hero">
-        <div class="hero-copy">
-          <div class="hero-eyebrow">
-            <span class="eyebrow-tag">英语教材精读</span>
-            <span class="eyebrow-sep">·</span>
-            <span class="eyebrow-tag">拍照直读 &amp; 离线可用</span>
-          </div>
-          <h1 class="hero-title">拍下课文照片，一键生成<br /><span class="hero-accent">中英大意 · 中心句 · 熟词生义 · 长难句逐步精讲</span></h1>
-          <p class="hero-desc">
-            专为大学与高中英语教材精读设计：支持多页教材拍照上传，智能划出段落中心句与理解关键句，
-            按 <strong>CET-4 / CET-6 / 生僻术语 / 熟词生义</strong> 分层标注词汇，并将每个长难句按「找主干 → 剥修饰 → 顺语序 → 精译 → 技巧教学」一步步拆透。
-          </p>
-        </div>
-
-        <!-- 引擎快捷卡片 -->
-        <div class="engine-banner" id="studio-engine-banner">
-          <div class="engine-banner-info">
-            <div class="engine-banner-title" id="banner-engine-title">当前模式：离线本地规则引擎</div>
-            <div class="engine-banner-desc" id="banner-engine-desc">
-              无需联网与密钥即可离线提取四六级词汇、熟词生义提示、中心句与句法骨架；接入 <strong>Google Gemini</strong> 可直接高精度识图并生成地道中英双语全文精译与语境熟词生义判定。
-            </div>
-          </div>
-          <div class="engine-banner-actions">
-            <button type="button" class="btn btn-primary btn-sm" id="btn-banner-config">配置我的 Gemini / AI 模型</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 上传与文本双模式工作区 -->
-      <div class="studio-grid">
+      <div class="studio-wrap">
         <div class="card upload-card">
           <div class="card-header-tabs">
-            <button type="button" class="subtab active" data-input-tab="photo">📷 照片上传（推荐）</button>
-            <button type="button" class="subtab" data-input-tab="text">📝 粘贴 / 编辑英文原文</button>
+            <button type="button" class="subtab active" data-input-tab="photo">照片上传</button>
+            <button type="button" class="subtab" data-input-tab="text">粘贴 / 编辑原文</button>
           </div>
 
-          <!-- 照片上传面板 -->
+          <!-- 照片上传 -->
           <div class="input-pane active" id="input-pane-photo">
-            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="拖拽、粘贴或点击上传课文照片">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="拖放、粘贴或点击上传课文照片">
               <input type="file" id="file-input-multi" accept="image/*" multiple hidden />
               <input type="file" id="file-input-camera" accept="image/*" capture="environment" hidden />
-              <div class="dropzone-visual">
-                <div class="dropzone-icon">📸</div>
-                <div class="dropzone-title">拖放教材照片到此处，或按 <kbd>Ctrl</kbd>+<kbd>V</kbd> 直接粘贴截图</div>
-                <div class="dropzone-hint">支持连续上传多页课文（JPG / PNG / WebP / HEIC 转换后），自动优化清晰度与方向</div>
-              </div>
+              <div class="dropzone-title">拖放课文照片到此处，或 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴截图（支持多页）</div>
               <div class="dropzone-buttons">
-                <button type="button" class="btn btn-primary" id="btn-pick-files">选择照片（可多选）</button>
-                <button type="button" class="btn btn-secondary" id="btn-camera-capture">📱 手机直接拍照</button>
+                <button type="button" class="btn btn-primary" id="btn-pick-files">选择照片</button>
+                <button type="button" class="btn btn-secondary" id="btn-camera-capture">手机拍照</button>
               </div>
             </div>
 
-            <!-- 已上传照片预览队列 -->
             <div class="photo-queue" id="photo-queue" hidden>
               <div class="photo-queue-head">
-                <span id="photo-count-text">已上传 0 页照片</span>
+                <span id="photo-count-text">已上传 0 页</span>
                 <div class="photo-queue-tools">
-                  <button type="button" class="btn-link" id="btn-run-ocr-only">🔍 先用离线 OCR 识别为文字</button>
-                  <button type="button" class="btn-link danger" id="btn-clear-photos">清空全部</button>
+                  <button type="button" class="btn-link" id="btn-run-ocr-only">离线 OCR 转文字</button>
+                  <button type="button" class="btn-link danger" id="btn-clear-photos">清空</button>
                 </div>
               </div>
               <div class="photo-grid" id="photo-grid"></div>
             </div>
 
-            <!-- OCR 状态栏 -->
             <div class="ocr-progress-box" id="ocr-progress-box" hidden>
               <div class="ocr-progress-row">
-                <span id="ocr-status-text">正在准备离线文字识别引擎…</span>
+                <span id="ocr-status-text">识别中…</span>
                 <span id="ocr-percent-text">0%</span>
               </div>
               <div class="progress-track">
@@ -139,227 +89,173 @@
             </div>
           </div>
 
-          <!-- 文本粘贴 / OCR 校对面板 -->
+          <!-- 文本粘贴 / 校对 -->
           <div class="input-pane" id="input-pane-text">
             <div class="text-toolbar">
-              <input type="text" id="article-title-input" class="input-field" placeholder="可选：输入课文标题 / 单元名称（如 Unit 3 The Digital Mind）" />
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-clean-text" title="自动合并拍照断行、整理段落格式">✨ 智能整理换行</button>
+              <input type="text" id="article-title-input" class="input-field input-sm" placeholder="标题 / 单元名（可选）" />
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-clean-text">整理断行</button>
             </div>
             <textarea
               id="article-text-input"
               class="passage-textarea"
-              rows="11"
-              placeholder="在此粘贴英语教材课文（段落之间空一行），或者先在「照片上传」标签页上传课本照片……"
+              rows="10"
+              placeholder="在此粘贴英文课文（段落间空一行），或上传照片后自动识别……"
             ></textarea>
             <div class="text-meta-row">
               <span id="text-stats-label">0 词 · 0 段</span>
-              <button type="button" class="btn-link danger" id="btn-clear-text">清空文本</button>
+              <button type="button" class="btn-link danger" id="btn-clear-text">清空</button>
             </div>
           </div>
 
-          <!-- 精读选项与启动栏 -->
+          <!-- 精简启动栏 -->
           <div class="analyze-footer">
             <div class="analyze-options">
-              <label class="option-group">
-                <span class="option-label">精读考纲侧重</span>
-                <select id="select-level" class="select-field">
-                  <option value="cet" selected>大学英语 / 四六级精读（推荐）</option>
-                  <option value="kaoyan">考研 / 学术阅读深度精读</option>
-                  <option value="gaokao">高中 / 新概念基础进阶精读</option>
-                </select>
-              </label>
-              <label class="option-group grow">
-                <span class="option-label">补充要求（可选）</span>
-                <input type="text" id="input-custom-focus" class="input-field" placeholder="例如：重点讲解第 2 段长难句和经济学术语" />
-              </label>
+              <select id="select-level" class="select-field select-compact" aria-label="考纲侧重">
+                <option value="cet" selected>四六级 / 大学精读</option>
+                <option value="kaoyan">考研 / 学术精读</option>
+                <option value="gaokao">高中 / 新概念精读</option>
+              </select>
+              <input type="text" id="input-custom-focus" class="input-field input-sm grow" placeholder="补充要求（可选，如：重点拆解第 2 段和专业术语）" />
             </div>
 
             <div class="analyze-cta-row">
-              <div class="analyze-engine-hint" id="analyze-engine-hint">
-                将使用 <strong>离线本地引擎</strong> 分析
+              <div class="analyze-engine-hint">
+                <span id="analyze-engine-hint">离线引擎</span>
+                <button type="button" class="btn-link" id="btn-banner-config">配置 Gemini / AI 模型</button>
               </div>
               <div class="cta-buttons">
-                <button type="button" class="btn btn-secondary" id="btn-analyze-offline" title="强制使用纯离线本地引擎立即分析（零流量/零密钥）">
-                  ⚡ 离线极速分析
-                </button>
-                <button type="button" class="btn btn-accent btn-lg" id="btn-analyze-primary">
-                  <span class="btn-sparkle" aria-hidden="true">✦</span>
-                  <span id="btn-analyze-label">开始智能课文精读</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-analyze-offline">离线分析</button>
+                <button type="button" class="btn btn-primary" id="btn-analyze-primary">
+                  <span id="btn-analyze-label">开始精读</span>
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 右侧：精选教材范例 & 功能说明 -->
-        <aside class="studio-side">
-          <div class="card sample-card">
-            <div class="card-head">
-              <h2 class="card-title">📚 精选教材范例（免配置一键体验）</h2>
-              <p class="card-sub">内置完整精读样本，点开即看中英大意、熟词生义与 5 步长难句拆解</p>
-            </div>
-            <div class="sample-list" id="sample-list"></div>
-          </div>
-
-          <div class="card feature-guide-card">
-            <h3 class="guide-title">你将获得哪些精读维度的拆解？</h3>
-            <ul class="guide-list">
-              <li><span class="dot dot-key"></span><div><strong>中英双语核心大意 &amp; 段落脉络</strong>：提炼主旨与逻辑链条，一目了然。</div></li>
-              <li><span class="dot dot-key"></span><div><strong>文中直划中心句与关键句</strong>：高亮每段主题句、转折句与论证核心句。</div></li>
-              <li><span class="dot dot-poly"></span><div><strong>自主识别「熟词生义」</strong>：对比常见熟义与本文语境生义，彻底避开阅读陷阱。</div></li>
-              <li><span class="dot dot-cet4"></span><div><strong>四六级 &amp; 生僻术语分层提取</strong>：音标、词性、语境释义与一键发音。</div></li>
-              <li><span class="dot dot-complex"></span><div><strong>长难句 5 步成分拆解 + 翻译教学</strong>：主干剥离、彩色从句图谱、语序重组与翻译技巧手把手教学。</div></li>
-            </ul>
-          </div>
-        </aside>
+        <!-- 示例课文（单行紧贴下方，免配置体验） -->
+        <div class="sample-strip-section">
+          <div class="strip-label">示例课文（点击直接打开）</div>
+          <div class="sample-list" id="sample-list"></div>
+        </div>
       </div>
     </section>
 
     <!-- ===================== 视图 2：精读工作台 ===================== -->
     <section class="view-section" id="view-reader" aria-label="精读工作台">
       <div class="empty-state" id="reader-empty">
-        <div class="empty-icon">📖</div>
-        <h2>还没有打开课文</h2>
-        <p>请上传一张英语教材课文照片，或从首页打开一篇精选范例开始精读。</p>
-        <button type="button" class="btn btn-primary" data-goto="studio">去上传课文 / 查看范例</button>
+        <p>尚未打开课文</p>
+        <button type="button" class="btn btn-primary btn-sm" data-goto="studio">去上传照片或打开示例</button>
       </div>
 
       <div class="reader-shell" id="reader-shell" hidden>
-        <!-- 顶栏：课文标题、状态与导出操作 -->
+        <!-- 紧凑顶栏：标题 + 核心大意 + 段落脉络 -->
         <div class="reader-header card">
           <div class="reader-header-top">
             <div class="reader-title-block">
-              <div class="reader-badges" id="reader-badges"></div>
               <h1 class="reader-title-en" id="reader-title-en"></h1>
-              <div class="reader-title-zh" id="reader-title-zh"></div>
+              <div class="reader-meta-line">
+                <span class="reader-title-zh" id="reader-title-zh"></span>
+                <span class="reader-badges" id="reader-badges"></span>
+              </div>
             </div>
             <div class="reader-actions">
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-reanalyze-ai" title="使用当前配置的 AI 模型重新深度精读本篇课文">✦ AI 深度重析</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-export-md" title="导出为 Markdown 精读笔记">⬇ 导出笔记</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-print-sheet" title="打印 / 另存为 PDF 学习单">🖨 打印学习单</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-goto-cards">🃏 卡片自测</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-reanalyze-ai">AI 重析</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-export-md">导出 MD</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-print-sheet">打印</button>
+              <button type="button" class="btn btn-secondary btn-xs" id="btn-goto-cards">词卡自测</button>
             </div>
           </div>
 
-          <!-- 离线提示条（仅离线引擎结果展示） -->
           <div class="offline-upgrade-notice" id="offline-upgrade-notice" hidden>
-            <span>⚡ 当前结果由<strong>纯离线本地引擎</strong>生成（已完整离线识别中心句、四六级/生僻词、熟词生义线索与长难句句法结构）。若需上下文地道中文全文精译与深度语境语义分析，可点击右侧接入 Google Gemini 或其他 AI 模型。</span>
-            <button type="button" class="btn btn-primary btn-xs" id="btn-upgrade-ai-inline">接入 Gemini 升级精读</button>
+            <span>当前为离线规则分析（已识别中心句、四六级/生僻词、熟词生义线索与句法结构）。</span>
+            <button type="button" class="btn-link" id="btn-upgrade-ai-inline">接入 Gemini 获取全文中文精译 →</button>
           </div>
 
-          <!-- 核心大意（中英双语） -->
           <div class="summary-bilingual">
             <div class="summary-col summary-en">
-              <div class="summary-col-label">Core Main Idea (English)</div>
+              <div class="summary-col-label">Core Main Idea</div>
               <p id="summary-text-en"></p>
             </div>
             <div class="summary-col summary-zh">
-              <div class="summary-col-label">核心大意（中文提炼）</div>
+              <div class="summary-col-label">核心大意</div>
               <p id="summary-text-zh"></p>
             </div>
           </div>
 
-          <!-- 篇章段落逻辑脉络 -->
           <div class="structure-strip" id="structure-strip"></div>
         </div>
 
-        <!-- 移动端视角切换栏 -->
+        <!-- 移动端单栏切换 -->
         <div class="mobile-reader-tabs" id="mobile-reader-tabs">
-          <button type="button" class="m-tab active" data-mobile-pane="passage">原文标注</button>
-          <button type="button" class="m-tab" data-mobile-pane="sentences">长难句拆解</button>
-          <button type="button" class="m-tab" data-mobile-pane="vocab">分类词汇</button>
+          <button type="button" class="m-tab active" data-mobile-pane="passage">原文</button>
+          <button type="button" class="m-tab" data-mobile-pane="sentences">长难句</button>
+          <button type="button" class="m-tab" data-mobile-pane="vocab">词汇</button>
           <button type="button" class="m-tab" data-mobile-pane="keys">中心句</button>
-          <button type="button" class="m-tab" data-mobile-pane="bilingual">双语对照</button>
+          <button type="button" class="m-tab" data-mobile-pane="bilingual">对照</button>
         </div>
 
-        <!-- 主体双栏精读区 -->
+        <!-- 主体双栏 -->
         <div class="reader-workbench">
-          <!-- 左栏：互动标注原文 -->
+          <!-- 左栏：标注原文 -->
           <div class="passage-column card" id="passage-column">
             <div class="passage-toolbar">
               <div class="highlight-toggles" id="highlight-toggles">
-                <label class="toggle-chip chip-key">
-                  <input type="checkbox" data-toggle="key" checked />
-                  <span>中心/关键句</span>
-                </label>
-                <label class="toggle-chip chip-complex">
-                  <input type="checkbox" data-toggle="complex" checked />
-                  <span>长难句</span>
-                </label>
-                <label class="toggle-chip chip-poly">
-                  <input type="checkbox" data-toggle="polysemy" checked />
-                  <span>熟词生义</span>
-                </label>
-                <label class="toggle-chip chip-cet4">
-                  <input type="checkbox" data-toggle="cet4" checked />
-                  <span>四级</span>
-                </label>
-                <label class="toggle-chip chip-cet6">
-                  <input type="checkbox" data-toggle="cet6" checked />
-                  <span>六级</span>
-                </label>
-                <label class="toggle-chip chip-rare">
-                  <input type="checkbox" data-toggle="rare" checked />
-                  <span>生僻/术语</span>
-                </label>
+                <label class="toggle-chip"><input type="checkbox" data-toggle="key" checked /><span class="swatch sw-key"></span>中心句</label>
+                <label class="toggle-chip"><input type="checkbox" data-toggle="complex" checked /><span class="swatch sw-complex"></span>长难句</label>
+                <label class="toggle-chip"><input type="checkbox" data-toggle="polysemy" checked /><span class="swatch sw-poly"></span>熟词生义</label>
+                <label class="toggle-chip"><input type="checkbox" data-toggle="cet4" checked /><span class="swatch sw-cet4"></span>四级</label>
+                <label class="toggle-chip"><input type="checkbox" data-toggle="cet6" checked /><span class="swatch sw-cet6"></span>六级</label>
+                <label class="toggle-chip"><input type="checkbox" data-toggle="rare" checked /><span class="swatch sw-rare"></span>术语</label>
               </div>
               <div class="passage-tools-right">
-                <label class="inline-switch" title="在每一段英文下方显示中文参考译文">
+                <label class="inline-switch">
                   <input type="checkbox" id="toggle-inline-zh" />
                   <span>段下译文</span>
                 </label>
-                <button type="button" class="btn btn-ghost btn-xs" id="btn-tts-all" title="朗读全文（离线浏览器语音）">🔊 朗读</button>
+                <button type="button" class="btn btn-ghost btn-xs" id="btn-tts-all">朗读</button>
               </div>
-            </div>
-
-            <div class="passage-legend-tip">
-              💡 点击文中任意<strong>彩色划线词</strong>查看语境释义/熟词生义；点击 <strong>[难句 N]</strong> 标签进入右侧逐步句法拆解与翻译教学。
             </div>
 
             <article class="passage-body" id="passage-body"></article>
           </div>
 
-          <!-- 右栏：四维深度解读检查器 -->
+          <!-- 右栏：四维解读 -->
           <aside class="inspector-column card" id="inspector-column">
             <div class="inspector-tabs" role="tablist">
               <button type="button" class="insp-tab active" data-insp-tab="sentences" role="tab">
-                🧩 长难句拆解 <span class="tab-count" id="count-sentences">0</span>
+                长难句 <span class="tab-count" id="count-sentences">0</span>
               </button>
               <button type="button" class="insp-tab" data-insp-tab="vocab" role="tab">
-                📖 词汇&amp;熟词生义 <span class="tab-count" id="count-vocab">0</span>
+                词汇 <span class="tab-count" id="count-vocab">0</span>
               </button>
               <button type="button" class="insp-tab" data-insp-tab="keys" role="tab">
-                🔑 中心/关键句 <span class="tab-count" id="count-keys">0</span>
+                中心句 <span class="tab-count" id="count-keys">0</span>
               </button>
               <button type="button" class="insp-tab" data-insp-tab="bilingual" role="tab">
-                🌐 全文对照
+                对照
               </button>
             </div>
 
-            <!-- Inspector Tab 1: 长难句逐步拆解与翻译教学 -->
             <div class="insp-pane active" id="insp-pane-sentences">
               <div class="sentence-selector-bar" id="sentence-selector-bar"></div>
               <div class="sentence-stage" id="sentence-stage"></div>
             </div>
 
-            <!-- Inspector Tab 2: 分类词汇 & 熟词生义 -->
             <div class="insp-pane" id="insp-pane-vocab">
               <div class="vocab-controls">
                 <div class="vocab-filter-bar" id="vocab-filter-bar"></div>
-                <input type="search" id="vocab-search-input" class="input-field input-sm" placeholder="筛选单词或中文释义…" />
+                <input type="search" id="vocab-search-input" class="input-field input-sm" placeholder="筛选单词或释义…" />
               </div>
               <div class="vocab-list" id="vocab-list"></div>
             </div>
 
-            <!-- Inspector Tab 3: 段落中心句与关键句 -->
             <div class="insp-pane" id="insp-pane-keys">
               <div class="keys-list" id="keys-list"></div>
             </div>
 
-            <!-- Inspector Tab 4: 全文双语对照 -->
             <div class="insp-pane" id="insp-pane-bilingual">
               <div class="bilingual-toolbar">
-                <span class="bilingual-hint">支持遮挡译文进行逐段自测</span>
                 <label class="inline-switch">
                   <input type="checkbox" id="toggle-mask-zh" />
                   <span>遮盖中文自测</span>
@@ -372,17 +268,14 @@
       </div>
     </section>
 
-    <!-- ===================== 视图 3：词汇与熟词生义自测卡片 ===================== -->
+    <!-- ===================== 视图 3：词汇自测卡片 ===================== -->
     <section class="view-section" id="view-flashcards" aria-label="词汇自测卡片">
       <div class="flashcard-shell">
         <div class="section-head-row">
-          <div>
-            <h1 class="section-title">🃏 重点词汇与「熟词生义」自测卡片</h1>
-            <p class="section-sub">结合课文原句语境检验记忆，重点攻克熟词生义与四六级高频核心词</p>
-          </div>
+          <h1 class="section-title">词汇与熟词生义自测</h1>
           <div class="flashcard-filters" id="flashcard-filters">
-            <button type="button" class="filter-chip active" data-fc-cat="all">全部词卡</button>
-            <button type="button" class="filter-chip" data-fc-cat="polysemy">🔥 仅熟词生义</button>
+            <button type="button" class="filter-chip active" data-fc-cat="all">全部</button>
+            <button type="button" class="filter-chip" data-fc-cat="polysemy">熟词生义</button>
             <button type="button" class="filter-chip" data-fc-cat="cet4">CET-4</button>
             <button type="button" class="filter-chip" data-fc-cat="cet6">CET-6</button>
             <button type="button" class="filter-chip" data-fc-cat="rare">生僻/术语</button>
@@ -392,18 +285,15 @@
       </div>
     </section>
 
-    <!-- ===================== 视图 4：我的课文精读库 ===================== -->
-    <section class="view-section" id="view-library" aria-label="我的课文精读库">
+    <!-- ===================== 视图 4：课文库 ===================== -->
+    <section class="view-section" id="view-library" aria-label="课文库">
       <div class="library-shell">
         <div class="section-head-row">
-          <div>
-            <h1 class="section-title">📚 我的课文精读库（本地持久化存储）</h1>
-            <p class="section-sub">所有精读记录仅保存在你的设备浏览器本地，离线也可随时重温</p>
-          </div>
+          <h1 class="section-title">本地课文库</h1>
           <div class="library-actions">
-            <input type="search" id="library-search" class="input-field input-sm" placeholder="搜索课文标题或关键词…" />
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-export-library">备份全部 JSON</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-import-library">导入备份</button>
+            <input type="search" id="library-search" class="input-field input-sm" placeholder="搜索课文…" />
+            <button type="button" class="btn btn-secondary btn-xs" id="btn-export-library">备份 JSON</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="btn-import-library">导入</button>
             <input type="file" id="file-import-library" accept="application/json" hidden />
           </div>
         </div>
@@ -413,150 +303,129 @@
 
   </main>
 
-  <!-- 悬浮单词速查卡片（点击原文高亮词弹出） -->
-  <div class="word-popover" id="word-popover" hidden role="dialog" aria-label="词汇语境速查">
+  <!-- 词汇速查浮窗 -->
+  <div class="word-popover" id="word-popover" hidden role="dialog" aria-label="词汇速查">
     <button type="button" class="popover-close" id="popover-close" aria-label="关闭">×</button>
     <div id="word-popover-body"></div>
   </div>
 
-  <!-- 分析加载遮罩 -->
+  <!-- 加载遮罩 -->
   <div class="loading-overlay" id="loading-overlay" hidden>
     <div class="loading-card">
       <div class="loading-spinner"></div>
-      <h3 id="loading-title">正在精读课文…</h3>
-      <p id="loading-subtitle">正在识别版面、提取段落中心句、筛查熟词生义并构建长难句 5 步拆解</p>
+      <h3 id="loading-title">分析中…</h3>
+      <p id="loading-subtitle"></p>
       <div class="loading-steps" id="loading-steps"></div>
-      <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-analysis">取消</button>
+      <button type="button" class="btn btn-ghost btn-xs" id="btn-cancel-analysis">取消</button>
     </div>
   </div>
 
-  <!-- 模型与个人独享配置弹窗 -->
+  <!-- 模型与独享配置弹窗 -->
   <div class="modal-backdrop" id="settings-modal" hidden role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
     <div class="modal-dialog">
       <div class="modal-head">
         <div>
-          <h2 id="settings-modal-title">⚙️ AI 引擎与个人独享配置</h2>
-          <p class="modal-sub">所有密钥与配置仅保存在你当前浏览器的本地存储中，绝不会上传至 GitHub 或第三方服务器。</p>
+          <h2 id="settings-modal-title">模型与独享配置</h2>
+          <p class="modal-sub">密钥仅保存在本机浏览器 localStorage，绝不上传至 GitHub。</p>
         </div>
         <button type="button" class="modal-close" id="btn-close-settings" aria-label="关闭">×</button>
       </div>
 
       <div class="modal-body">
-        <!-- 三大引擎模式选择 -->
         <div class="mode-cards" id="engine-mode-cards">
           <label class="mode-card" data-mode="gemini">
             <input type="radio" name="engineMode" value="gemini" />
-            <div class="mode-card-head">
-              <span class="mode-badge recommended">默认推荐 · 接入你的模型</span>
-              <span class="mode-name">✦ Google Gemini（原生多模态）</span>
-            </div>
-            <p class="mode-desc">直接读取课本照片无需额外 OCR，一步生成最地道的中英双语精读、上下文熟词生义判定与 5 步长难句拆解。</p>
+            <span class="mode-name">Google Gemini（默认推荐）</span>
+            <span class="mode-desc">原生识图直读，双语精译 + 语境熟词生义 + 5 步拆句</span>
           </label>
-
           <label class="mode-card" data-mode="openai">
             <input type="radio" name="engineMode" value="openai" />
-            <div class="mode-card-head">
-              <span class="mode-badge">自主接入任意 AI</span>
-              <span class="mode-name">🔌 OpenAI 兼容 / 国内直连 / 本地 Ollama</span>
-            </div>
-            <p class="mode-desc">支持通义千问 Qwen-VL、智谱 GLM-4V、DeepSeek、OpenAI GPT-4o、硅基流动、OpenRouter 或本地离线 Ollama。</p>
+            <span class="mode-name">其他 AI / 本地 Ollama</span>
+            <span class="mode-desc">通义千问 / 智谱 / DeepSeek / OpenAI / 本地模型</span>
           </label>
-
           <label class="mode-card" data-mode="offline">
             <input type="radio" name="engineMode" value="offline" />
-            <div class="mode-card-head">
-              <span class="mode-badge offline">零密钥 · 纯离线</span>
-              <span class="mode-name">⚡ 离线本地精读引擎</span>
-            </div>
-            <p class="mode-desc">内置四六级/生僻词/340+高频熟词生义词库、离线 OCR 与本地句法拆解引擎，断网也能正常学习。</p>
+            <span class="mode-name">纯离线本地引擎</span>
+            <span class="mode-desc">零网络零密钥，内置四六级 + 340+ 熟词生义与句法拆解</span>
           </label>
         </div>
 
-        <!-- Gemini 专属配置表单 -->
+        <!-- Gemini 配置 -->
         <div class="config-panel" id="config-panel-gemini">
-          <div class="config-panel-title">Google Gemini 个人独享配置</div>
-
           <div class="form-row-2">
             <label class="form-field">
               <span class="field-label">Gemini 模型</span>
               <select id="gemini-model-select" class="select-field">
-                <option value="gemini-2.5-flash">gemini-2.5-flash（推荐：速度快、识图准、免费额度高）</option>
-                <option value="gemini-2.5-pro">gemini-2.5-pro（最强长难句深度语法拆解）</option>
-                <option value="gemini-3-flash-preview">gemini-3-flash-preview（新一代轻量旗舰）</option>
-                <option value="gemini-2.0-flash">gemini-2.0-flash（稳定备用）</option>
+                <option value="gemini-2.5-flash">gemini-2.5-flash（推荐）</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro（深度语法）</option>
+                <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+                <option value="gemini-2.0-flash">gemini-2.0-flash</option>
                 <option value="custom">自定义模型 ID…</option>
               </select>
             </label>
             <label class="form-field" id="gemini-custom-model-wrap" hidden>
               <span class="field-label">自定义模型 ID</span>
-              <input type="text" id="gemini-custom-model" class="input-field" placeholder="例如 gemini-2.5-flash-lite" />
+              <input type="text" id="gemini-custom-model" class="input-field" placeholder="gemini-2.5-flash-lite" />
             </label>
           </div>
 
           <label class="form-field">
             <span class="field-label">
-              Google Gemini API Key
-              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="field-link">去 Google AI Studio 免费获取 ↗</a>
+              Gemini API Key
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="field-link">获取免费 Key ↗</a>
             </span>
             <div class="secret-input-wrap">
-              <input type="password" id="gemini-api-key" class="input-field" autocomplete="off" placeholder="AIzaSy...（若使用已配置密钥的个人 Worker 代理可留空）" />
+              <input type="password" id="gemini-api-key" class="input-field" autocomplete="off" placeholder="AIzaSy...（使用已内置密钥的个人 Worker 时可留空）" />
               <button type="button" class="btn-toggle-secret" data-target="gemini-api-key">显示</button>
             </div>
           </label>
 
           <div class="form-row-2">
             <label class="form-field">
-              <span class="field-label">API 地址 / 个人独享中转域名（可选）</span>
+              <span class="field-label">API / 独享中转地址（可选）</span>
               <input type="url" id="gemini-base-url" class="input-field" placeholder="https://generativelanguage.googleapis.com" />
             </label>
             <label class="form-field">
-              <span class="field-label">独享代理口令 X-Access-Token（可选）</span>
+              <span class="field-label">独享口令 X-Access-Token（可选）</span>
               <div class="secret-input-wrap">
-                <input type="password" id="gemini-proxy-token" class="input-field" autocomplete="off" placeholder="搭配 worker/gemini-proxy.js 使用" />
+                <input type="password" id="gemini-proxy-token" class="input-field" autocomplete="off" placeholder="搭配 worker/gemini-proxy.js" />
                 <button type="button" class="btn-toggle-secret" data-target="gemini-proxy-token">显示</button>
               </div>
             </label>
           </div>
 
           <details class="setup-help-box">
-            <summary>🔒 为什么密钥不直接写死在网站代码里？如何打造「只有我自己能用」的专属通道？</summary>
+            <summary>如何做成个人独享中转（Cloudflare Worker）？</summary>
             <div class="help-content">
-              <p><strong>安全原因</strong>：GitHub Pages 是公开托管静态网站，任何写进源码的 API Key 都会被爬虫秒盗并被 Google 自动吊销。</p>
-              <p><strong>两种个人独享方案（任选其一）</strong>：</p>
-              <ol>
-                <li><strong>本地私密保存（最简单）</strong>：在上方填入你自己的 Gemini API Key 后点保存，密钥只存在你手机/电脑的浏览器本地存储中，别人打开同一个 GitHub Pages 网址完全看不到你的 Key。</li>
-                <li><strong>Cloudflare Worker 独享中转（支持国内免代理直连 + 密码锁）</strong>：仓库内已附带写好的 <code>worker/gemini-proxy.js</code>，免费部署到你的 Cloudflare Worker 并填好 <code>GEMINI_API_KEY</code> 与自定义口令 <code>ACCESS_PASSCODE</code>，然后在这里填入你的 Worker 域名和口令即可！</li>
-              </ol>
+              仓库内已附带 <code>worker/gemini-proxy.js</code>，部署到你的 Cloudflare Worker 并添加 <code>GEMINI_API_KEY</code> 与 <code>ACCESS_PASSCODE</code> 环境变量，即可在上方填入 Worker 域名与口令独享使用。
             </div>
           </details>
         </div>
 
-        <!-- OpenAI 兼容配置表单 -->
+        <!-- OpenAI 兼容配置 -->
         <div class="config-panel" id="config-panel-openai" hidden>
-          <div class="config-panel-title">自主接入 OpenAI 兼容模型（支持国内模型 &amp; 本地 Ollama）</div>
-
           <div class="preset-chips" id="openai-presets">
-            <button type="button" class="preset-chip" data-preset="qwen-vl">通义千问 Qwen-VL（国内直连识图）</button>
-            <button type="button" class="preset-chip" data-preset="glm-4v">智谱 GLM-4V（国内直连识图）</button>
-            <button type="button" class="preset-chip" data-preset="deepseek">DeepSeek（OCR+精读）</button>
+            <button type="button" class="preset-chip" data-preset="qwen-vl">通义千问 Qwen-VL</button>
+            <button type="button" class="preset-chip" data-preset="glm-4v">智谱 GLM-4V</button>
+            <button type="button" class="preset-chip" data-preset="deepseek">DeepSeek</button>
             <button type="button" class="preset-chip" data-preset="openai">OpenAI GPT-4o</button>
-            <button type="button" class="preset-chip" data-preset="siliconflow">硅基流动 SiliconFlow</button>
-            <button type="button" class="preset-chip" data-preset="ollama">本地离线 Ollama</button>
+            <button type="button" class="preset-chip" data-preset="siliconflow">硅基流动</button>
+            <button type="button" class="preset-chip" data-preset="ollama">本地 Ollama</button>
           </div>
 
           <div class="form-row-2">
             <label class="form-field">
-              <span class="field-label">接口 Base URL（到 /v1）</span>
+              <span class="field-label">Base URL（到 /v1）</span>
               <input type="url" id="openai-base-url" class="input-field" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" />
             </label>
             <label class="form-field">
-              <span class="field-label">模型名称（Model ID）</span>
-              <input type="text" id="openai-model" class="input-field" placeholder="qwen-vl-max / deepseek-chat / gpt-4o-mini" />
+              <span class="field-label">模型名称</span>
+              <input type="text" id="openai-model" class="input-field" placeholder="qwen-vl-max / deepseek-chat" />
             </label>
           </div>
 
           <label class="form-field">
-            <span class="field-label">API Key（本地 Ollama 可留空或填 ollama）</span>
+            <span class="field-label">API Key</span>
             <div class="secret-input-wrap">
               <input type="password" id="openai-api-key" class="input-field" autocomplete="off" placeholder="sk-..." />
               <button type="button" class="btn-toggle-secret" data-target="openai-api-key">显示</button>
@@ -565,42 +434,34 @@
 
           <label class="checkbox-row">
             <input type="checkbox" id="openai-supports-vision" checked />
-            <span>该模型支持直接识图（Vision）；若取消勾选（如 DeepSeek 文本模型），上传照片时将自动先用本地离线 OCR 转文字再交给模型精读</span>
+            <span>模型支持直接识图（取消勾选时自动先用离线 OCR 转文字再分析）</span>
           </label>
         </div>
 
-        <!-- 离线引擎说明 -->
+        <!-- 离线说明 -->
         <div class="config-panel" id="config-panel-offline" hidden>
-          <div class="config-panel-title">⚡ 纯离线本地引擎能力说明</div>
           <ul class="offline-capability-list">
-            <li>✅ <strong>完全离线运行</strong>：安装为 PWA 或使用本地启动脚本后，断网也能随时查词与精读。</li>
-            <li>✅ <strong>内置词库</strong>：包含四级高频词、六级核心词、学术生僻/术语库与 <strong>340+ 经典熟词生义辨析库</strong>。</li>
-            <li>✅ <strong>离线句法拆解</strong>：自动检测每段中心句与长难句，划分主干、定语从句、状语从句、非谓语与插入语，并匹配中文翻译技巧。</li>
-            <li>✅ <strong>离线图片识字</strong>：首次联网缓存 Tesseract.js 英语语言包后，后续拍照识字可离线完成。</li>
-            <li>ℹ️ <strong>与 AI 模式差异</strong>：纯离线规则引擎不会凭空生成地道中文全文意译，需要完整自然双语意译时建议切换为 Google Gemini 或本地 Ollama。</li>
+            <li>完全离线：内置四六级/术语词库、340+ 熟词生义库、中心句与句法拆解引擎。</li>
+            <li>离线识图：首次联网缓存 Tesseract.js 英语字库后即可离线 OCR。</li>
+            <li>如需整段地道中文意译，可随时切回 Gemini 或其他 AI 模型。</li>
           </ul>
         </div>
 
-        <!-- 连通性测试结果 -->
         <div class="test-result-box" id="test-result-box" hidden></div>
       </div>
 
       <div class="modal-foot">
-        <div class="modal-foot-left">
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-test-connection">🔌 测试模型连通性</button>
-        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-test-connection">测试连通性</button>
         <div class="modal-foot-right">
-          <button type="button" class="btn btn-secondary" id="btn-cancel-settings">取消</button>
-          <button type="button" class="btn btn-primary" id="btn-save-settings">保存并应用</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-settings">取消</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-save-settings">保存</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Toast 轻提示 -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- 模块化脚本（支持 GitHub Pages、本地服务及 file:// 双击直接运行） -->
   <script src="js/namespace.js"></script>
   <script src="js/data/vocab-cet4.js"></script>
   <script src="js/data/vocab-cet6.js"></script>

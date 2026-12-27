@@ -1,5 +1,5 @@
 /* 语析 · LexiRead Offline Service Worker (PWA) */
-const CACHE_NAME = 'lexiread-v1.0.2';
+const CACHE_NAME = 'lexiread-v1.1.0';
 const APP_SHELL = [
   './',
   './index.html',

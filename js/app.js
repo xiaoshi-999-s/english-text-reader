@@ -73,33 +73,21 @@
     if (dot) dot.className = `engine-dot ${info.statusClass}`;
     if (lbl) lbl.textContent = info.text;
 
-    const bannerTitle = document.getElementById('banner-engine-title');
-    const bannerDesc = document.getElementById('banner-engine-desc');
     const hintEl = document.getElementById('analyze-engine-hint');
     const btnPrimaryLabel = document.getElementById('btn-analyze-label');
 
     if (s.engineMode === 'gemini' && info.ready) {
-      bannerTitle.textContent = `✦ 当前已接入你的专属引擎：Google ${info.short}`;
-      bannerDesc.innerHTML = '已就绪！拍照上传英语课本页面后，将直接由 <strong>Google Gemini 原生多模态</strong> 一次性高精度识图并生成中英大意、中心句、熟词生义与 5 步长难句教学。';
-      hintEl.innerHTML = `主按钮将调用 <strong>Google ${LexiRead.escapeHtml(info.short)}</strong> 深度精读`;
-      btnPrimaryLabel.textContent = '✦ 用 Gemini 深度精读';
+      if (hintEl) hintEl.textContent = `当前引擎：Google ${info.short}`;
+      if (btnPrimaryLabel) btnPrimaryLabel.textContent = '开始精读（Gemini）';
     } else if (s.engineMode === 'openai' && info.ready) {
-      bannerTitle.textContent = `🔌 当前已接入自定义 AI 模型：${info.short}`;
-      bannerDesc.innerHTML = s.openaiSupportsVision
-        ? '已开启多模态识图模式，可直接上传教材照片进行深度精读。'
-        : '当前为纯文本模型，上传照片时会自动先用本地离线 OCR 识别文字，再交由模型精读。';
-      hintEl.innerHTML = `主按钮将调用 <strong>${LexiRead.escapeHtml(info.short)}</strong> 深度精读`;
-      btnPrimaryLabel.textContent = '✦ 用自定义 AI 精读';
+      if (hintEl) hintEl.textContent = `当前引擎：${info.short}`;
+      if (btnPrimaryLabel) btnPrimaryLabel.textContent = '开始精读（AI）';
     } else if (s.engineMode === 'offline') {
-      bannerTitle.textContent = '⚡ 当前模式：纯离线本地精读引擎（零联网 / 零密钥）';
-      bannerDesc.innerHTML = '完全离线运行：内置四六级词汇、生僻术语、340+ 熟词生义库、中心句定位与句法结构拆解。如需地道中文全文意译，可随时点击右侧接入 <strong>Google Gemini</strong>。';
-      hintEl.innerHTML = '当前将使用 <strong>纯离线本地引擎</strong> 分析';
-      btnPrimaryLabel.textContent = '⚡ 开始离线精读分析';
+      if (hintEl) hintEl.textContent = '当前引擎：纯离线本地引擎';
+      if (btnPrimaryLabel) btnPrimaryLabel.textContent = '开始离线精读';
     } else {
-      bannerTitle.textContent = '✦ 默认推荐 Google Gemini（当前未填密钥，可先用离线引擎或点此 1 分钟配置）';
-      bannerDesc.innerHTML = '填入你自己的 <strong>Google Gemini API Key</strong>（或个人独享 Cloudflare Worker 代理地址）即可解锁照片直读与名师级双语精读；未配置前也可直接使用内置<strong>离线本地引擎</strong>和 3 篇精选范例。';
-      hintEl.innerHTML = '未配置 AI 密钥时，将自动用 <strong>离线本地引擎</strong> 分析（或点右侧配置 Gemini）';
-      btnPrimaryLabel.textContent = '开始智能课文精读';
+      if (hintEl) hintEl.textContent = '未配置 AI 密钥，将使用离线引擎';
+      if (btnPrimaryLabel) btnPrimaryLabel.textContent = '开始精读';
     }
   }
 
@@ -605,12 +593,12 @@
       if (speakingAll) {
         LexiRead.stopSpeaking();
         speakingAll = false;
-        e.currentTarget.textContent = '🔊 朗读';
+        e.currentTarget.textContent = '朗读';
       } else {
         const text = (art.paragraphs || []).map((p) => p.en).join('. ');
         LexiRead.speakEnglish(text, 0.92);
         speakingAll = true;
-        e.currentTarget.textContent = '⏹ 停止';
+        e.currentTarget.textContent = '停止';
       }
     });
 

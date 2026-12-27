@@ -135,22 +135,22 @@
   function getActiveEngineLabel(settings) {
     const s = settings || LexiRead.State.settings;
     if (s.engineMode === 'offline') {
-      return { text: '离线本地引擎', statusClass: 'offline', ready: true, short: '离线引擎' };
+      return { text: '离线引擎', statusClass: 'offline', ready: true, short: '离线引擎' };
     }
     if (s.engineMode === 'gemini') {
       const model = s.geminiModel === 'custom' ? (s.geminiCustomModel || 'Gemini') : s.geminiModel;
       const ready = isAiConfigured(s);
       return {
-        text: ready ? `✦ ${model}` : 'Gemini（未填密钥·先用离线）',
+        text: ready ? model : 'Gemini（未配置）',
         statusClass: ready ? 'ai-ready' : 'ai-unconfigured',
         ready,
         short: model
       };
     }
     const ready = isAiConfigured(s);
-    const modelName = (s.openaiModel || '自定义 AI').slice(0, 22);
+    const modelName = (s.openaiModel || '自定义 AI').slice(0, 20);
     return {
-      text: ready ? `🔌 ${modelName}` : '自定义 AI（未配置）',
+      text: ready ? modelName : '自定义 AI（未配置）',
       statusClass: ready ? 'ai-ready' : 'ai-unconfigured',
       ready,
       short: modelName
@@ -228,9 +228,9 @@
 
   // Theme management
   const THEMES = [
-    { id: 'paper', icon: '☀', name: '纸质白' },
-    { id: 'sepia', icon: '📜', name: '护眼米' },
-    { id: 'ink', icon: '🌙', name: '夜间墨' }
+    { id: 'paper', icon: '白', name: '纯白' },
+    { id: 'sepia', icon: '纸', name: '护眼米' },
+    { id: 'ink', icon: '暗', name: '夜间暗色' }
   ];
 
   function applyTheme(themeId) {

@@ -127,13 +127,9 @@
       const cxCount = (s.complexSentences || []).length;
       return `
         <button type="button" class="sample-item" data-sample-id="${esc(s.id)}">
-          <div class="sample-item-top">
-            <span class="sample-tag">${esc(s.tag || s.level)}</span>
-            <span class="meta-pill">${s.wordCount} 词</span>
-          </div>
           <div class="sample-title-en">${esc(s.titleEn)}</div>
           <div class="sample-title-zh">${esc(s.titleZh)}</div>
-          <div class="sample-meta">🔥 ${polyCount} 处熟词生义 · 🧩 ${cxCount} 句 5 步长难句拆解 · 🔑 ${(s.keySentences || []).length} 句中心句</div>
+          <div class="sample-meta">${s.wordCount}词 · ${polyCount}熟词生义 · ${cxCount}长难句</div>
         </button>
       `;
     }).join('');
@@ -181,13 +177,11 @@
     const structEl = document.getElementById('structure-strip');
     const offlineNotice = document.getElementById('offline-upgrade-notice');
 
-    const engineCls = article.engineType === 'offline' ? 'engine-offline' : 'engine-ai';
     const polyCount = (article.vocabulary || []).filter((v) => v.category === 'polysemy').length;
     badgesEl.innerHTML = `
-      <span class="meta-pill ${engineCls}">${esc(article.engine || '精读分析')}</span>
-      <span class="meta-pill">${esc(article.level || '大学英语精读')}</span>
-      <span class="meta-pill">约 ${article.wordCount || 0} 词 · ${(article.paragraphs || []).length} 段</span>
-      <span class="meta-pill">🔥 ${polyCount} 熟词生义 · 🧩 ${(article.complexSentences || []).length} 长难句</span>
+      <span class="meta-pill">${esc(article.engine || '精读')}</span>
+      <span class="meta-pill">${article.wordCount || 0}词 · ${(article.paragraphs || []).length}段</span>
+      <span class="meta-pill">${polyCount}熟词生义 · ${(article.complexSentences || []).length}长难句</span>
     `;
 
     titleEnEl.textContent = article.titleEn || 'Untitled Passage';
@@ -236,7 +230,7 @@
               prefix += `<span class="inline-tag tag-key" title="${esc(article.keySentences[keyIdx].reason || '段落中心/关键句')}">${esc(roleText)}</span>`;
             }
             if (cxIdx !== -1) {
-              prefix += `<button type="button" class="inline-tag tag-complex" data-open-complex="${cxIdx}" title="点击查看第 ${cxIdx + 1} 句长难句 5 步拆解与翻译教学">难句 ${cxIdx + 1}</button>`;
+              prefix += `<button type="button" class="inline-tag tag-complex" data-open-complex="${cxIdx}" title="查看长难句 ${cxIdx + 1} 拆解">难${cxIdx + 1}</button>`;
             }
 
             const innerTokens = annotateSentenceTokens(sent, vocabMap);
@@ -254,7 +248,7 @@
             <span class="para-num">${pIdx + 1}</span>
             <div class="para-role-line">
               <span class="para-role-tag">${esc(para.role || `第 ${pIdx + 1} 段`)}</span>
-              <button type="button" class="para-speak-btn" data-speak-para="${pIdx}" title="朗读本段英文">🔊 朗读本段</button>
+              <button type="button" class="para-speak-btn" data-speak-para="${pIdx}" title="朗读本段英文">朗读</button>
             </div>
             <p class="para-en">${sentsHtml}</p>
             ${zhBlock}
@@ -345,34 +339,32 @@
       .map(
         (t) => `
       <div class="tech-card">
-        <span class="tech-name">🎯 ${esc(t.name)}</span>
+        <span class="tech-name">${esc(t.name)}</span>
         <p class="tech-desc">${esc(t.desc)}</p>
       </div>
     `
       )
       .join('');
 
-    const stepLabels = ['① 找主干', '② 拆修饰', '③ 顺语序', '④ 精译对比', '⑤ 翻译技巧'];
+    const stepLabels = ['1 主干', '2 成分', '3 语序', '4 译文', '5 技巧'];
 
     stageEl.innerHTML = `
       <div class="sent-card-header">
         <div class="sent-difficulty-row">
-          <strong>长难句 ${idx + 1} / ${list.length}</strong>
-          <span>· 第 ${(item.paragraphIndex || 0) + 1} 段</span>
-          <span>· ${esc(item.difficulty || '')}</span>
+          <strong>难句 ${idx + 1}/${list.length}</strong>
+          <span>P${(item.paragraphIndex || 0) + 1} · ${esc(item.difficulty || '')}</span>
         </div>
-        <div style="display:flex;gap:6px;">
-          <button type="button" class="btn btn-ghost btn-xs" data-locate-complex="${idx}">📍 定位原文</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-speak-text="${esc(item.en)}">🔊 听句</button>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="btn btn-ghost btn-xs" data-locate-complex="${idx}">定位</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-speak-text="${esc(item.en)}">朗读</button>
         </div>
       </div>
 
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${grammarTagsHtml}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">${grammarTagsHtml}</div>
 
       <div class="sent-original-box">${segmentsHtml}</div>
       <div class="syntax-legend">${legendHtml}</div>
 
-      <!-- 逐步教学控制栏 -->
       <div class="step-controls-bar">
         <div class="step-dots">
           ${stepLabels
@@ -385,16 +377,14 @@
             .join('')}
         </div>
         <button type="button" class="btn btn-ghost btn-xs" id="btn-toggle-step-mode">
-          ${mode === 'guided' ? '📖 展开全部 5 步' : '👣 切换逐步引导'}
+          ${mode === 'guided' ? '展开全部' : '逐步引导'}
         </button>
       </div>
 
       <div class="step-cards">
-        <!-- Step 1: 找主干 -->
         <div class="step-card ${curStep < 1 ? 'locked' : ''}">
           <div class="step-card-head">
-            <span class="step-num-badge">STEP 1 · 剥离枝叶，提炼句子主干</span>
-            <span style="font-size:0.75rem;color:var(--ink-muted);">先抓主谓宾，秒懂核心意思</span>
+            <span>1. 句子主干</span>
           </div>
           <div class="step-card-body">
             <div class="skeleton-box">
@@ -402,64 +392,56 @@
               <div class="skeleton-zh">${esc((item.skeleton && item.skeleton.zh) || '')}</div>
             </div>
             <div class="skeleton-parts">
-              ${item.skeleton && item.skeleton.subject ? `<span class="skel-chip"><strong style="color:var(--syn-subj)">主语</strong>${esc(item.skeleton.subject)}</span>` : ''}
-              ${item.skeleton && item.skeleton.verb ? `<span class="skel-chip"><strong style="color:var(--syn-verb)">谓语</strong>${esc(item.skeleton.verb)}</span>` : ''}
-              ${item.skeleton && item.skeleton.object ? `<span class="skel-chip"><strong style="color:var(--syn-obj)">宾/表语</strong>${esc(item.skeleton.object)}</span>` : ''}
+              ${item.skeleton && item.skeleton.subject ? `<span class="skel-chip"><strong style="color:var(--syn-subj)">主</strong>${esc(item.skeleton.subject)}</span>` : ''}
+              ${item.skeleton && item.skeleton.verb ? `<span class="skel-chip"><strong style="color:var(--syn-verb)">谓</strong>${esc(item.skeleton.verb)}</span>` : ''}
+              ${item.skeleton && item.skeleton.object ? `<span class="skel-chip"><strong style="color:var(--syn-obj)">宾/表</strong>${esc(item.skeleton.object)}</span>` : ''}
             </div>
           </div>
         </div>
 
-        <!-- Step 2: 划分从句与修饰成分 -->
         <div class="step-card ${curStep < 2 ? 'locked' : ''}">
           <div class="step-card-head">
-            <span class="step-num-badge">STEP 2 · 逐块拆解从句与修饰成分</span>
-            <span style="font-size:0.75rem;color:var(--ink-muted);">看清每块“修饰谁、起什么作用”</span>
+            <span>2. 成分与从句拆解</span>
           </div>
           <div class="step-card-body">
             <div class="clause-list">${clausesHtml}</div>
           </div>
         </div>
 
-        <!-- Step 3: 语序重组教学 -->
         <div class="step-card ${curStep < 3 ? 'locked' : ''}">
           <div class="step-card-head">
-            <span class="step-num-badge">STEP 3 · 教你一步步调整中英语序</span>
-            <span style="font-size:0.75rem;color:var(--ink-muted);">从英文逻辑平滑过渡到中文语序</span>
+            <span>3. 语序重组</span>
           </div>
           <div class="step-card-body">
             <div class="reorder-flow">${reorderHtml || '<p>按主干与修饰逻辑顺译即可。</p>'}</div>
           </div>
         </div>
 
-        <!-- Step 4: 直译 vs 润色精译 + 自测练手 -->
         <div class="step-card ${curStep < 4 ? 'locked' : ''}">
           <div class="step-card-head">
-            <span class="step-num-badge">STEP 4 · 分块直译 vs 地道中文精译</span>
-            <span style="font-size:0.75rem;color:var(--ink-muted);">对比消除“翻译腔”</span>
+            <span>4. 直译 vs 精译</span>
           </div>
           <div class="step-card-body">
             <div class="translation-compare">
               <div class="trans-box literal">
-                <div class="trans-label">生硬直译 / 词义脚手架（反面参照）</div>
+                <div class="trans-label">直译 / 词义参考</div>
                 <div>${esc(item.literalZh || '')}</div>
               </div>
               <div class="trans-box polished">
-                <div class="trans-label">✨ 地道中文参考精译</div>
-                <div><strong>${esc(item.polishedZh || '')}</strong></div>
+                <div class="trans-label">参考精译</div>
+                <div>${esc(item.polishedZh || '')}</div>
               </div>
             </div>
-            <div class="trans-practice-box">
-              <label style="font-size:0.8rem;font-weight:600;color:var(--ink-secondary);">✍️ 自己试着翻一遍（写下你的译文对比打磨）：</label>
-              <textarea rows="2" placeholder="输入你的中文译文练习……"></textarea>
-            </div>
+            <details class="trans-practice-box">
+              <summary>自己试译对比</summary>
+              <textarea rows="2" placeholder="输入你的中文译文…"></textarea>
+            </details>
           </div>
         </div>
 
-        <!-- Step 5: 翻译技巧精讲 -->
         <div class="step-card ${curStep < 5 ? 'locked' : ''}">
           <div class="step-card-head">
-            <span class="step-num-badge">STEP 5 · 本句核心翻译技巧总结</span>
-            <span style="font-size:0.75rem;color:var(--ink-muted);">掌握套路，举一反三</span>
+            <span>5. 翻译技巧</span>
           </div>
           <div class="step-card-body">
             <div class="tech-list">${techHtml || '<p>结合语境灵活断句，避免英文长定语堆砌。</p>'}</div>
@@ -470,7 +452,7 @@
       ${
         mode === 'guided' && curStep < 5
           ? `<div class="step-next-row">
-               <button type="button" class="btn btn-primary btn-sm" id="btn-next-step">下一步：${stepLabels[curStep]} →</button>
+               <button type="button" class="btn btn-primary btn-xs" id="btn-next-step">下一步：${stepLabels[curStep]} →</button>
              </div>`
           : ''
       }
@@ -494,11 +476,11 @@
 
     const curFilter = LexiRead.State.vocabFilter;
     const filters = [
-      { id: 'all', label: `全部 (${counts.all})` },
-      { id: 'polysemy', label: `🔥 熟词生义 (${counts.polysemy})` },
-      { id: 'cet4', label: `四级 CET-4 (${counts.cet4})` },
-      { id: 'cet6', label: `六级 CET-6 (${counts.cet6})` },
-      { id: 'rare', label: `🔬 生僻/术语 (${counts.rare})` }
+      { id: 'all', label: `全部 ${counts.all}` },
+      { id: 'polysemy', label: `熟词生义 ${counts.polysemy}` },
+      { id: 'cet4', label: `四级 ${counts.cet4}` },
+      { id: 'cet6', label: `六级 ${counts.cet6}` },
+      { id: 'rare', label: `生僻/术语 ${counts.rare}` }
     ];
 
     filterBar.innerHTML = filters
@@ -548,14 +530,14 @@
                 : `<div class="vocab-meaning">${esc(v.meaning)}</div>`
             }
 
-            ${v.tip ? `<div style="font-size:0.81rem;color:var(--ink-secondary);margin-bottom:6px;">💡 ${esc(v.tip)}</div>` : ''}
+            ${v.tip ? `<div class="vocab-tip">${esc(v.tip)}</div>` : ''}
             ${v.context ? `<div class="vocab-context">“${esc(v.context)}”</div>` : ''}
 
             <div class="vocab-card-foot">
               <span>${v.lemma && v.lemma !== v.word.toLowerCase() ? `原型：${esc(v.lemma)}` : ''}</span>
               <div style="display:flex;gap:8px;">
-                <button type="button" class="btn-link" data-speak-text="${esc(v.word)}">🔊 发音</button>
-                <button type="button" class="btn-link" data-locate-vocab="${v._idx}">📍 定位原文</button>
+                <button type="button" class="btn-link" data-speak-text="${esc(v.word)}">发音</button>
+                <button type="button" class="btn-link" data-locate-vocab="${v._idx}">定位</button>
               </div>
             </div>
           </div>
@@ -580,15 +562,15 @@
         (k, idx) => `
       <div class="key-sent-card">
         <div class="key-sent-head">
-          <span class="key-role-pill">🔑 ${esc(k.role || `第 ${(k.paragraphIndex || 0) + 1} 段中心句`)}</span>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="btn-link" data-speak-text="${esc(k.en)}">🔊 听句</button>
-            <button type="button" class="btn-link" data-locate-key="${idx}">📍 定位原文</button>
+          <span class="key-role-pill">${esc(k.role || `P${(k.paragraphIndex || 0) + 1} 中心句`)}</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-link" data-speak-text="${esc(k.en)}">朗读</button>
+            <button type="button" class="btn-link" data-locate-key="${idx}">定位</button>
           </div>
         </div>
         <div class="key-sent-en">${esc(k.en)}</div>
         ${k.zh ? `<div class="key-sent-zh">${esc(k.zh)}</div>` : ''}
-        ${k.reason ? `<div class="key-sent-why">📌 <strong>为什么关键</strong>：${esc(k.reason)}</div>` : ''}
+        ${k.reason ? `<div class="key-sent-why">${esc(k.reason)}</div>` : ''}
       </div>
     `
       )
@@ -655,10 +637,10 @@
              </div>`
           : `<div style="font-size:0.92rem;margin-bottom:6px;"><em>${esc(vocabItem.pos || '')}</em> ${esc(vocabItem.meaning)}</div>`
       }
-      ${vocabItem.tip ? `<div style="font-size:0.82rem;color:var(--ink-secondary);margin-bottom:8px;">💡 ${esc(vocabItem.tip)}</div>` : ''}
-      <div style="display:flex;gap:10px;margin-top:8px;">
-        <button type="button" class="btn btn-secondary btn-xs" data-speak-text="${esc(vocabItem.word)}">🔊 听发音</button>
-        <button type="button" class="btn btn-primary btn-xs" data-open-vocab-card="${vocabItem._idx}">在右侧词汇栏查看 →</button>
+      ${vocabItem.tip ? `<div style="font-size:0.8rem;color:var(--ink-secondary);margin-bottom:6px;">${esc(vocabItem.tip)}</div>` : ''}
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button type="button" class="btn btn-secondary btn-xs" data-speak-text="${esc(vocabItem.word)}">发音</button>
+        <button type="button" class="btn btn-primary btn-xs" data-open-vocab-card="${vocabItem._idx}">在词表查看</button>
       </div>
     `;
 
@@ -706,9 +688,7 @@
     if (!cards.length) {
       stage.innerHTML = `
         <div class="empty-state">
-          <div class="empty-icon">🃏</div>
-          <h3>当前分类暂无可复习词卡</h3>
-          <p>切换上方词汇分类，或先在工作台打开一篇精读课文。</p>
+          <p>当前分类暂无词卡，请切换分类或先打开一篇课文。</p>
         </div>
       `;
       return;
@@ -736,17 +716,17 @@
         <span>已掌握 ${LexiRead.State.flashcardKnown.size} 词</span>
       </div>
 
-      <div class="fc-card" id="fc-card-surface" title="点击卡片翻转查看释义">
+      <div class="fc-card" id="fc-card-surface" title="点击翻转">
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span class="cat-badge ${meta.cls}">${meta.label}</span>
-            <button type="button" class="btn btn-ghost btn-xs" data-speak-text="${esc(card.word)}">🔊 朗读单词</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-speak-text="${esc(card.word)}">发音</button>
           </div>
-          <div class="fc-card-word">${esc(card.word)} ${card.ipa ? `<span class="vocab-ipa" style="font-size:0.95rem;">${esc(card.ipa)}</span>` : ''}</div>
+          <div class="fc-card-word">${esc(card.word)} ${card.ipa ? `<span class="vocab-ipa" style="font-size:0.9rem;">${esc(card.ipa)}</span>` : ''}</div>
           ${
             isPoly
-              ? `<div style="font-size:0.86rem;color:var(--poly-text);font-weight:600;">⚠️ 熟词生义挑战：别只想到「${esc(card.commonMeaning || '常见含义')}」，它在下面语境中是什么意思？</div>`
-              : `<div style="font-size:0.84rem;color:var(--ink-muted);">结合原句语境回忆中文释义：</div>`
+              ? `<div style="font-size:0.82rem;color:var(--poly-text);font-weight:600;">熟词生义：注意非「${esc(card.commonMeaning || '常见义')}」</div>`
+              : ''
           }
           ${safeCtx ? `<div class="fc-card-context">${safeCtx}</div>` : ''}
         </div>
@@ -757,23 +737,23 @@
                  ${
                    isPoly
                      ? `<div class="polysemy-contrast">
-                          <span class="poly-common">常见熟义：${esc(card.commonMeaning || '')}</span>
+                          <span class="poly-common">常见：${esc(card.commonMeaning || '')}</span>
                           <span class="poly-arrow">→</span>
-                          <span class="poly-unfamiliar">本文生义：${esc(card.meaning)}</span>
+                          <span class="poly-unfamiliar">本文：${esc(card.meaning)}</span>
                         </div>`
-                     : `<div style="font-size:1.05rem;font-weight:700;margin-bottom:6px;"><em>${esc(card.pos || '')}</em> ${esc(card.meaning)}</div>`
+                     : `<div style="font-size:0.98rem;font-weight:700;margin-bottom:4px;"><em>${esc(card.pos || '')}</em> ${esc(card.meaning)}</div>`
                  }
-                 ${card.tip ? `<div style="font-size:0.86rem;color:var(--ink-secondary);">💡 ${esc(card.tip)}</div>` : ''}
+                 ${card.tip ? `<div style="font-size:0.82rem;color:var(--ink-secondary);">${esc(card.tip)}</div>` : ''}
                </div>`
-            : `<div style="text-align:center;color:var(--accent);font-size:0.86rem;font-weight:600;padding-top:10px;">点击卡片查看答案与语境解析 ↓</div>`
+            : `<div style="text-align:center;color:var(--ink-muted);font-size:0.8rem;padding-top:8px;">点击查看释义</div>`
         }
       </div>
 
       <div class="fc-controls">
-        <button type="button" class="btn btn-secondary" data-fc-action="prev">← 上一词</button>
-        <button type="button" class="btn btn-primary" data-fc-action="flip">${flipped ? '隐藏答案' : '翻转看答案'}</button>
-        <button type="button" class="btn btn-ghost" data-fc-action="known" data-fc-key="${esc(cardKey)}">${isKnown ? '✅ 已掌握' : '○ 标记掌握'}</button>
-        <button type="button" class="btn btn-secondary" data-fc-action="next">下一词 →</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-fc-action="prev">← 上一词</button>
+        <button type="button" class="btn btn-primary btn-sm" data-fc-action="flip">${flipped ? '隐藏答案' : '显示答案'}</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-fc-action="known" data-fc-key="${esc(cardKey)}">${isKnown ? '已掌握' : '标记掌握'}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-fc-action="next">下一词 →</button>
       </div>
     `;
   }
@@ -792,10 +772,8 @@
     if (!filtered.length) {
       grid.innerHTML = `
         <div class="empty-state" style="grid-column:1/-1;">
-          <div class="empty-icon">📚</div>
-          <h3>${q ? '未搜索到匹配的课文' : '你的本地课文库还是空的'}</h3>
-          <p>${q ? '尝试换一个关键词搜索。' : '上传课本照片或粘贴文章进行分析后，精读成果会自动保存在这里，断网也能随时复习！'}</p>
-          <button type="button" class="btn btn-primary" data-goto="studio">去导入第一篇课文</button>
+          <p>${q ? '未搜索到匹配的课文' : '课文库为空，分析课文后将自动保存在本地。'}</p>
+          <button type="button" class="btn btn-primary btn-sm" data-goto="studio">去上传课文</button>
         </div>
       `;
       return;
@@ -818,11 +796,11 @@
               <p class="lib-card-summary">${esc(a.summaryZh || a.summaryEn || '')}</p>
             </div>
             <div>
-              <div style="font-size:0.76rem;color:var(--ink-muted);margin-bottom:10px;">
-                ${a.wordCount || 0} 词 · 🔥 ${polyN} 熟词生义 · 🧩 ${cxN} 长难句
+              <div style="font-size:0.75rem;color:var(--ink-muted);margin-bottom:8px;">
+                ${a.wordCount || 0}词 · ${polyN}熟词生义 · ${cxN}长难句
               </div>
               <div class="lib-card-foot">
-                <button type="button" class="btn btn-primary btn-sm" data-lib-open="${esc(a.id)}">打开精读</button>
+                <button type="button" class="btn btn-primary btn-xs" data-lib-open="${esc(a.id)}">打开</button>
                 <button type="button" class="btn-link danger" data-lib-del="${esc(a.id)}">删除</button>
               </div>
             </div>
