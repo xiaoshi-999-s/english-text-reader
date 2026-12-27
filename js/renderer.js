@@ -85,7 +85,7 @@
             cat === 'polysemy'
               ? `【熟词生义】常见：${match.commonMeaning || '熟义'} → 本文：${match.meaning}`
               : `${(CAT_META[cat] && CAT_META[cat].label) || cat}：${match.meaning}`;
-          html += `<button type="button" class="vocab-mark vocab-${esc(cat)}" data-vocab-idx="${match._idx}" title="${esc(titleTip)}">${esc(tok)}</button>`;
+          html += `<span role="button" tabindex="0" class="vocab-mark vocab-${esc(cat)}" data-vocab-idx="${match._idx}" title="${esc(titleTip)}">${esc(tok)}</span>`;
           continue;
         }
       }
@@ -523,9 +523,8 @@
             ${
               isPoly
                 ? `<div class="polysemy-contrast">
-                     <span class="poly-common">常见熟义：${esc(v.commonMeaning || '日常含义')}</span>
-                     <span class="poly-arrow">→</span>
-                     <span class="poly-unfamiliar">本文生义：${esc(v.meaning)}</span>
+                     <div class="poly-row-common"><span class="poly-common">常见熟义：${esc(v.commonMeaning || '日常含义')}</span></div>
+                     <div class="poly-row-unfamiliar"><span class="poly-arrow">→</span><span class="poly-unfamiliar">本文生义：${esc(v.meaning)}</span></div>
                    </div>`
                 : `<div class="vocab-meaning">${esc(v.meaning)}</div>`
             }
@@ -631,11 +630,10 @@
       ${
         isPoly
           ? `<div class="polysemy-contrast">
-               <span class="poly-common">常见义：${esc(vocabItem.commonMeaning || '熟义')}</span>
-               <span class="poly-arrow">→</span>
-               <span class="poly-unfamiliar">本文生义：${esc(vocabItem.meaning)}</span>
+               <div class="poly-row-common"><span class="poly-common">常见义：${esc(vocabItem.commonMeaning || '熟义')}</span></div>
+               <div class="poly-row-unfamiliar"><span class="poly-arrow">→</span><span class="poly-unfamiliar">本文生义：${esc(vocabItem.meaning)}</span></div>
              </div>`
-          : `<div style="font-size:0.92rem;margin-bottom:6px;"><em>${esc(vocabItem.pos || '')}</em> ${esc(vocabItem.meaning)}</div>`
+          : `<div style="font-size:0.9rem;margin-bottom:6px;"><em>${esc(vocabItem.pos || '')}</em> ${esc(vocabItem.meaning)}</div>`
       }
       ${vocabItem.tip ? `<div style="font-size:0.8rem;color:var(--ink-secondary);margin-bottom:6px;">${esc(vocabItem.tip)}</div>` : ''}
       <div style="display:flex;gap:8px;margin-top:8px;">
@@ -645,14 +643,17 @@
     `;
 
     pop.hidden = false;
-    const popW = pop.offsetWidth || 340;
-    const popH = pop.offsetHeight || 180;
-    let left = anchorRect.left;
+    const popW = Math.min(pop.offsetWidth || 320, window.innerWidth - 24);
+    const popH = pop.offsetHeight || 170;
+    let left = window.innerWidth <= 520 ? Math.round((window.innerWidth - popW) / 2) : anchorRect.left;
     let top = anchorRect.bottom + 8;
 
     if (left + popW > window.innerWidth - 12) left = window.innerWidth - popW - 12;
     if (left < 12) left = 12;
-    if (top + popH > window.innerHeight - 12) top = Math.max(12, anchorRect.top - popH - 8);
+    if (top + popH > window.innerHeight - 12 && anchorRect.top > popH + 64) {
+      top = anchorRect.top - popH - 8;
+    }
+    top = Math.max(56, Math.min(top, window.innerHeight - popH - 12));
 
     pop.style.left = `${left}px`;
     pop.style.top = `${top}px`;
@@ -712,8 +713,8 @@
 
     stage.innerHTML = `
       <div class="fc-progress">
-        <span>卡片 ${LexiRead.State.flashcardIndex + 1} / ${cards.length} · 来源：${esc(card.sourceTitle || (sourceArticle && sourceArticle.titleEn) || '')}</span>
-        <span>已掌握 ${LexiRead.State.flashcardKnown.size} 词</span>
+        <span class="fc-progress-left">卡片 ${LexiRead.State.flashcardIndex + 1}/${cards.length} · ${esc(card.sourceTitle || (sourceArticle && sourceArticle.titleEn) || '')}</span>
+        <span class="fc-progress-right">已掌握 ${LexiRead.State.flashcardKnown.size} 词</span>
       </div>
 
       <div class="fc-card" id="fc-card-surface" title="点击翻转">
@@ -737,9 +738,8 @@
                  ${
                    isPoly
                      ? `<div class="polysemy-contrast">
-                          <span class="poly-common">常见：${esc(card.commonMeaning || '')}</span>
-                          <span class="poly-arrow">→</span>
-                          <span class="poly-unfamiliar">本文：${esc(card.meaning)}</span>
+                          <div class="poly-row-common"><span class="poly-common">常见：${esc(card.commonMeaning || '')}</span></div>
+                          <div class="poly-row-unfamiliar"><span class="poly-arrow">→</span><span class="poly-unfamiliar">本文：${esc(card.meaning)}</span></div>
                         </div>`
                      : `<div style="font-size:0.98rem;font-weight:700;margin-bottom:4px;"><em>${esc(card.pos || '')}</em> ${esc(card.meaning)}</div>`
                  }

@@ -617,7 +617,15 @@
         LexiRead.State.sentenceCurrentStep = 1;
         LexiRead.Renderer.renderComplexSentenceStudio(LexiRead.State.currentArticle);
         switchInspectorTab('sentences');
-        if (window.innerWidth <= 1080) setMobilePane('sentences');
+        if (window.innerWidth <= 1024) {
+          setMobilePane('sentences');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          const insp = document.getElementById('inspector-column');
+          if (insp && insp.getBoundingClientRect().top < 40) {
+            insp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
         hideWordPopover();
         return;
       }
@@ -630,6 +638,20 @@
           LexiRead.Renderer.renderWordPopover(item, vocabMark.getBoundingClientRect());
         }
         return;
+      }
+    });
+
+    // Keyboard activation for inline <span role="button" class="vocab-mark">
+    document.getElementById('passage-body').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const vocabMark = e.target.closest('.vocab-mark[data-vocab-idx]');
+      if (vocabMark && LexiRead.State.currentArticle) {
+        e.preventDefault();
+        const vIdx = Number(vocabMark.dataset.vocabIdx);
+        const item = (LexiRead.State.currentArticle.vocabulary || [])[vIdx];
+        if (item) {
+          LexiRead.Renderer.renderWordPopover(item, vocabMark.getBoundingClientRect());
+        }
       }
     });
 

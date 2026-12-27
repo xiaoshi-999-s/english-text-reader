@@ -1,5 +1,5 @@
-/* 语析 · LexiRead Offline Service Worker (PWA) */
-const CACHE_NAME = 'lexiread-v1.1.0';
+/* 语析 · LexiRead Offline Service Worker (Network-First for App Shell, Cache-First for OCR Assets) */
+const CACHE_NAME = 'lexiread-v1.2.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -27,9 +27,9 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -39,7 +39,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Never cache live AI API requests
+  // Never intercept live AI API requests
   if (
     url.hostname.includes('generativelanguage.googleapis.com') ||
     url.hostname.includes('openai.com') ||
@@ -52,7 +52,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for app shell & Tesseract CDN assets (for offline OCR reuse)
   const isSameOrigin = url.origin === self.location.origin;
   const isOcrAsset =
     url.hostname.includes('jsdelivr.net') ||
@@ -60,7 +59,24 @@ self.addEventListener('fetch', (event) => {
     url.pathname.includes('tesseract') ||
     url.pathname.endsWith('.traineddata.gz');
 
-  if (isSameOrigin || isOcrAsset) {
+  // Network-First for same-origin app assets (prevents stale HTML/CSS mismatch after updates, falls back to cache offline)
+  if (isSameOrigin) {
+    event.respondWith(
+      fetch(req)
+        .then((resp) => {
+          if (resp && resp.status === 200) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return resp;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Cache-First for heavy OCR scripts & traineddata language packs
+  if (isOcrAsset) {
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;
