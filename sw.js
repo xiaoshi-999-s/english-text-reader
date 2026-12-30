@@ -1,5 +1,5 @@
 /* 语析 · LexiRead Offline Service Worker (Network-First for App Shell, Cache-First for OCR Assets) */
-const CACHE_NAME = 'lexiread-v1.2.0';
+const CACHE_NAME = 'lexiread-v1.3.0';
 const APP_SHELL = [
   './',
   './index.html',

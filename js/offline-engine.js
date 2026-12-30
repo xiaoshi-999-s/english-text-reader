@@ -218,11 +218,17 @@
           if (lower.length < 3 || STOP_WORDS.has(lower)) continue;
 
           const lemmas = getCandidateLemmas(lower);
-          const windowTokens = lowerTokens.slice(Math.max(0, tIdx - 5), Math.min(lowerTokens.length, tIdx + 6));
+          const rawWindow = lowerTokens.slice(Math.max(0, tIdx - 5), Math.min(lowerTokens.length, tIdx + 6));
+          const windowSet = new Set();
+          for (let wi = 0; wi < rawWindow.length; wi++) {
+            const wt = rawWindow[wi];
+            windowSet.add(wt);
+            const wLemmas = getCandidateLemmas(wt);
+            for (let wj = 0; wj < wLemmas.length; wj++) windowSet.add(wLemmas[wj]);
+          }
           const prevTok = tIdx > 0 ? lowerTokens[tIdx - 1] : '';
-          const nextTok = tIdx + 1 < lowerTokens.length ? lowerTokens[tIdx + 1] : '';
 
-          // 1. Check Polysemy (熟词生义) with context cues!
+          // 1. Check Polysemy (熟词生义) with lemmatized context cues!
           let polyMatch = null;
           let polyScore = 0;
           for (const lm of lemmas) {
@@ -230,7 +236,7 @@
               const entry = dict.POLYSEMY.get(lm);
               let score = 0;
               for (const cue of entry.cues) {
-                if (windowTokens.includes(cue)) score += 2;
+                if (windowSet.has(cue)) score += 2;
               }
               // POS heuristics: e.g. 'to' / modal / adverb before a normally-noun word like weather/harbor/bridge/channel/address/coin/craft/champion
               if (
@@ -466,6 +472,80 @@
   }
 
   /**
+   * Direct offline dictionary lookup for double-clicking / inspecting ANY English word in the passage
+   */
+  function lookupAnyWordOffline(rawWord) {
+    const clean = String(rawWord || '').trim().replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
+    if (!clean || clean.length < 2) return null;
+    const dict = LexiRead.Dict;
+    const lemmas = getCandidateLemmas(clean.toLowerCase());
+
+    for (const lm of lemmas) {
+      if (dict.POLYSEMY.has(lm)) {
+        const e = dict.POLYSEMY.get(lm);
+        return {
+          word: clean,
+          lemma: e.word,
+          ipa: e.ipa,
+          pos: e.pos,
+          category: 'polysemy',
+          commonMeaning: e.commonMeaning,
+          meaning: e.unfamiliarMeaning,
+          tip: e.tip
+        };
+      }
+    }
+    for (const lm of lemmas) {
+      if (dict.RARE.has(lm)) {
+        const e = dict.RARE.get(lm);
+        return { word: clean, lemma: e.word, ipa: e.ipa, pos: e.pos, category: 'rare', meaning: e.meaning };
+      }
+    }
+    for (const lm of lemmas) {
+      if (dict.CET6.has(lm)) {
+        const e = dict.CET6.get(lm);
+        return { word: clean, lemma: e.word, ipa: e.ipa, pos: e.pos, category: 'cet6', meaning: e.meaning };
+      }
+    }
+    for (const lm of lemmas) {
+      if (dict.CET4.has(lm)) {
+        const e = dict.CET4.get(lm);
+        return { word: clean, lemma: e.word, ipa: e.ipa, pos: e.pos, category: 'cet4', meaning: e.meaning };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Split a main clause piece into Subject + Verb + Object visual segments for clearer color-coding
+   */
+  function expandMainPieceToSVO(piece) {
+    const m =
+      /\b(is|are|was|were|has|have|had|can|could|may|might|must|will|would|should|becomes?|remains?|seems?|appears?|finds?|makes?|shows?|demonstrates?|reveals?|demands?|requires?|creates?|produces?|yields?|transforms?|employs?|seeks?|imposes?|treats?|views?|fortifies?|survives?|delivers?|provides?|offers?|allows?|enables?|causes?|leads?|drives?|shapes?|challenges?|argues?|suggests?|holds?|observes?|harbors?|cultivates?|addresses?|weathers?|[a-z]{3,}(?:ed|ize|ises|izes|ates|ated))\b/i.exec(
+        piece
+      );
+    if (!m || m.index < 2) {
+      return [{ text: piece, role: 'subject', label: '主句核心主干' }];
+    }
+    const subj = piece.slice(0, m.index);
+    const afterSubj = piece.slice(m.index);
+    // Capture auxiliary + main verb cleanly (e.g. "must cultivate", "has quietly emerged", "can weather")
+    const verbMatch = /^(?:(?:is|are|was|were|has|have|had|can|could|may|might|must|will|would|should)\s+(?:[a-z]+ly\s+)?[a-z]+|[a-z]+)/i.exec(
+      afterSubj
+    );
+    const verbLen = verbMatch ? verbMatch[0].length : m[0].length;
+    const verb = afterSubj.slice(0, verbLen);
+    const obj = afterSubj.slice(verbLen);
+
+    const out = [];
+    if (subj) out.push({ text: subj, role: 'subject', label: '主句主语' });
+    if (verb) out.push({ text: verb, role: 'verb', label: '主句谓语' });
+    if (obj && obj.trim()) out.push({ text: obj, role: 'object', label: '主句宾语/表语' });
+    else if (obj && out.length) out[out.length - 1].text += obj;
+    return out;
+  }
+
+  /**
    * Rule-based syntactic chunking for Offline 5-Step Sentence Deconstructor
    */
   function deconstructSentenceOffline(sent, paraIndex, tags, idx) {
@@ -473,7 +553,6 @@
     const segments = [];
     const clauses = [];
 
-    // Split along structural boundaries: em-dash parentheticals, semicolons, colons, commas + clause openers
     const pieces = splitIntoSyntacticPieces(sent);
 
     let mainSkeletonPieces = [];
@@ -485,16 +564,15 @@
       if (!trimmed) continue;
 
       const classified = classifyPiece(trimmed, i, pieces.length, foundMainClause);
-      segments.push({
-        text: piece,
-        role: classified.role,
-        label: classified.label
-      });
-
-      if (classified.isMain) {
+      if (classified.isMain && !foundMainClause) {
         foundMainClause = true;
         mainSkeletonPieces.push(trimmed);
+        expandMainPieceToSVO(piece).forEach((seg) => segments.push(seg));
+      } else if (classified.isMain) {
+        mainSkeletonPieces.push(trimmed);
+        segments.push({ text: piece, role: classified.role, label: classified.label });
       } else {
+        segments.push({ text: piece, role: classified.role, label: classified.label });
         clauses.push({
           role: classified.role,
           label: classified.clauseTitle,
@@ -505,11 +583,10 @@
       }
     }
 
-    // Fallback if every piece looked subordinate
     if (!mainSkeletonPieces.length && segments.length) {
-      segments[0].role = 'subject';
-      segments[0].label = '核心主干句';
-      mainSkeletonPieces.push(segments[0].text.trim());
+      const firstPiece = segments[0].text;
+      segments.splice(0, 1, ...expandMainPieceToSVO(firstPiece));
+      mainSkeletonPieces.push(firstPiece.trim());
     }
 
     const skeletonEn = mainSkeletonPieces.join(' ').replace(/\s+/g, ' ').trim();
@@ -569,10 +646,10 @@
       // 2. Split on semicolon / colon / comma boundaries while keeping punctuation attached
       const subParts = part.split(/(?<=[,;:])\s+/);
       for (const sp of subParts) {
-        // 3. Also split mid-clause relative/subordinate/infinitive clause openers if the segment is long (> 13 words)
-        if (countWords(sp) >= 13) {
+        // 3. Also split mid-clause relative/subordinate/participial boundaries if segment >= 11 words
+        if (countWords(sp) >= 11) {
           const splitInner = sp.split(
-            /(?=\b(?:which|who|whom|whose|whereby|whereas|although|even though|because|unless|provided that|rather than|capable of|responsible for)\b)/i
+            /(?=\b(?:which|who|whom|whose|whereby|whereas|although|even though|because|unless|provided that|rather than|capable of|responsible for|while\s+[a-z]+ing|that\s+(?:can|could|may|might|will|would|must|should|is|are|was|were|has|have|goes|compete|absorbs?|cools?))\b)/i
           );
           if (splitInner.length > 1) {
             splitInner.forEach((x) => {
@@ -946,6 +1023,7 @@
     analyzeOffline,
     splitSentences,
     getCandidateLemmas,
+    lookupAnyWordOffline,
     countWords
   };
 })();

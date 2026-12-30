@@ -209,6 +209,10 @@
                 <label class="toggle-chip"><input type="checkbox" data-toggle="rare" checked /><span class="swatch sw-rare"></span>术语</label>
               </div>
               <div class="passage-tools-right">
+                <div class="font-size-controls" role="group" aria-label="字号调节">
+                  <button type="button" class="btn btn-ghost btn-xs" id="btn-font-dec" title="缩小正文">A-</button>
+                  <button type="button" class="btn btn-ghost btn-xs" id="btn-font-inc" title="放大正文">A+</button>
+                </div>
                 <label class="inline-switch">
                   <input type="checkbox" id="toggle-inline-zh" />
                   <span>段下译文</span>
@@ -279,6 +283,9 @@
             <button type="button" class="filter-chip" data-fc-cat="cet4">CET-4</button>
             <button type="button" class="filter-chip" data-fc-cat="cet6">CET-6</button>
             <button type="button" class="filter-chip" data-fc-cat="rare">生僻/术语</button>
+            <span class="filter-sep" aria-hidden="true">|</span>
+            <button type="button" class="filter-chip" id="btn-fc-unmastered" title="仅复习尚未掌握的词汇">仅未掌握</button>
+            <button type="button" class="filter-chip" id="btn-fc-shuffle" title="打乱词卡顺序">随机</button>
           </div>
         </div>
         <div id="flashcard-stage" class="flashcard-stage"></div>
@@ -451,12 +458,27 @@
       </div>
 
       <div class="modal-foot">
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-test-connection">测试连通性</button>
+        <div class="modal-foot-left">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-test-connection">测试连通性</button>
+          <button type="button" class="btn-link" id="btn-copy-config" title="复制本机配置码以便粘贴到手机快速同步">复制配置码</button>
+          <button type="button" class="btn-link" id="btn-import-config" title="粘贴从其他设备复制的配置码">导入配置码</button>
+        </div>
         <div class="modal-foot-right">
           <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-settings">取消</button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-save-settings">保存</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 照片放大预览浮层 -->
+  <div class="lightbox-backdrop" id="photo-lightbox" hidden role="dialog" aria-modal="true" aria-label="照片放大预览">
+    <div class="lightbox-frame">
+      <div class="lightbox-bar">
+        <span id="lightbox-caption">第 1 页</span>
+        <button type="button" class="modal-close" id="btn-close-lightbox" aria-label="关闭">×</button>
+      </div>
+      <img id="lightbox-img" alt="课文照片预览" />
     </div>
   </div>
 

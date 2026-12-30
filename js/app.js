@@ -47,6 +47,19 @@
 
   /* -------------------- View & Status Sync -------------------- */
   function switchView(viewName) {
+    // Auto-restore most recent article when entering Reader without an active article
+    if (viewName === 'reader' && !LexiRead.State.currentArticle) {
+      const lastId = LexiRead.getLastArticleId();
+      const restored =
+        LexiRead.State.library.find((a) => a.id === lastId) ||
+        LexiRead.Samples.find((s) => s.id === lastId) ||
+        LexiRead.State.library[0];
+      if (restored) {
+        LexiRead.State.currentArticle = restored;
+        LexiRead.Renderer.renderFullReader(restored);
+      }
+    }
+
     LexiRead.State.currentView = viewName;
     document.querySelectorAll('.view-section').forEach((sec) => {
       sec.classList.toggle('active', sec.id === `view-${viewName}`);
@@ -248,6 +261,7 @@
       const badge = document.getElementById('library-count-badge');
       if (badge) badge.textContent = String(LexiRead.State.library.length);
     }
+    LexiRead.setLastArticleId(article.id);
 
     LexiRead.Renderer.renderFullReader(article);
     switchView('reader');
@@ -456,8 +470,21 @@
       }
     });
 
-    // Photo queue actions
+    // Photo queue actions + lightbox preview
     document.getElementById('photo-grid').addEventListener('click', (e) => {
+      const previewImg = e.target.closest('[data-photo-preview]');
+      if (previewImg) {
+        const idx = Number(previewImg.dataset.photoPreview);
+        const item = LexiRead.State.uploadedPhotos[idx];
+        if (item) {
+          const lb = document.getElementById('photo-lightbox');
+          document.getElementById('lightbox-img').src = item.dataUrl;
+          document.getElementById('lightbox-caption').textContent = `第 ${idx + 1} 页 · ${item.width}×${item.height}${item.enhanced ? '（已扫描增强）' : ''}`;
+          lb.hidden = false;
+        }
+        return;
+      }
+
       const btn = e.target.closest('[data-photo-action]');
       if (!btn) return;
       const idx = Number(btn.dataset.photoIdx);
@@ -465,16 +492,31 @@
       const list = LexiRead.State.uploadedPhotos;
       if (!list[idx]) return;
 
-      if (act === 'rotate') {
+      if (act === 'enhance') {
+        LexiRead.OCR.toggleEnhancePhotoItem(list[idx]);
+        LexiRead.toast(list[idx].enhanced ? '已开启扫描增白锐化' : '已恢复原图');
+      } else if (act === 'rotate') {
         LexiRead.OCR.rotatePhotoItem(list[idx], 90);
       } else if (act === 'left' && idx > 0) {
         const tmp = list[idx - 1];
         list[idx - 1] = list[idx];
         list[idx] = tmp;
+      } else if (act === 'right' && idx < list.length - 1) {
+        const tmp = list[idx + 1];
+        list[idx + 1] = list[idx];
+        list[idx] = tmp;
       } else if (act === 'remove') {
         list.splice(idx, 1);
       }
       LexiRead.Renderer.renderPhotoQueue();
+    });
+
+    const lightboxEl = document.getElementById('photo-lightbox');
+    document.getElementById('btn-close-lightbox').addEventListener('click', () => {
+      lightboxEl.hidden = true;
+    });
+    lightboxEl.addEventListener('click', (e) => {
+      if (e.target.id === 'photo-lightbox') lightboxEl.hidden = true;
     });
 
     document.getElementById('btn-clear-photos').addEventListener('click', () => {
@@ -580,6 +622,15 @@
       body.classList.toggle(`hide-${cb.dataset.toggle}`, !cb.checked);
     });
 
+    document.getElementById('btn-font-dec').addEventListener('click', () => {
+      const next = LexiRead.applyFontSize((LexiRead.State.fontSizeRem || 1.09) - 0.08);
+      LexiRead.toast(`正文字号 ${Math.round(next * 15)}px`);
+    });
+    document.getElementById('btn-font-inc').addEventListener('click', () => {
+      const next = LexiRead.applyFontSize((LexiRead.State.fontSizeRem || 1.09) + 0.08);
+      LexiRead.toast(`正文字号 ${Math.round(next * 15)}px`);
+    });
+
     document.getElementById('toggle-inline-zh').addEventListener('change', () => {
       if (LexiRead.State.currentArticle) {
         LexiRead.Renderer.renderAnnotatedPassage(LexiRead.State.currentArticle);
@@ -652,6 +703,24 @@
         if (item) {
           LexiRead.Renderer.renderWordPopover(item, vocabMark.getBoundingClientRect());
         }
+      }
+    });
+
+    // Double-click ANY English word inside passage for instant offline dictionary lookup + pronunciation
+    document.getElementById('passage-body').addEventListener('dblclick', (e) => {
+      if (e.target.closest('.vocab-mark') || e.target.closest('button')) return;
+      const sel = window.getSelection();
+      const word = sel ? sel.toString().trim() : '';
+      if (!/^[A-Za-z][A-Za-z'-]{1,28}$/.test(word)) return;
+      const hit = LexiRead.OfflineEngine.lookupAnyWordOffline(word);
+      const rect = sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : { left: e.clientX, top: e.clientY, bottom: e.clientY + 18 };
+      if (hit) {
+        LexiRead.Renderer.renderWordPopover(hit, rect);
+      } else {
+        LexiRead.Renderer.renderWordPopover(
+          { word, category: 'cet4', pos: '', meaning: '基础常见词或未收录专词，点击「发音」可听读音。' },
+          rect
+        );
       }
     });
 
@@ -731,6 +800,44 @@
       const loc = e.target.closest('[data-locate-complex]');
       if (loc) {
         locateSentenceInPassage('data-cx-idx', loc.dataset.locateComplex);
+        return;
+      }
+
+      const aiBtn = e.target.closest('[data-ai-explain-complex]');
+      if (aiBtn) {
+        const cIdx = Number(aiBtn.dataset.aiExplainComplex);
+        const targetSent = (art.complexSentences || [])[cIdx];
+        if (!targetSent) return;
+        const s = LexiRead.State.settings;
+        if (s.engineMode === 'offline' || !LexiRead.isAiConfigured(s)) {
+          LexiRead.toast('请先在设置中配置 Google Gemini 或其他 AI 模型');
+          openSettingsModal();
+          return;
+        }
+        const ctxPara = (art.paragraphs && art.paragraphs[targetSent.paragraphIndex] && art.paragraphs[targetSent.paragraphIndex].en) || '';
+        aiBtn.disabled = true;
+        aiBtn.textContent = '精讲中…';
+        LexiRead.AiEngine.explainSingleSentenceWithAi(targetSent.en, ctxPara, s)
+          .then((upgraded) => {
+            Object.assign(targetSent, upgraded);
+            if (!art.isSample) LexiRead.upsertLibraryArticle(art);
+            LexiRead.State.sentenceStepMode = 'all';
+            LexiRead.Renderer.renderComplexSentenceStudio(art);
+            LexiRead.toast('已完成 AI 单句深度 5 步拆解');
+          })
+          .catch((err) => {
+            aiBtn.disabled = false;
+            aiBtn.textContent = 'AI 细讲';
+            LexiRead.toast(err.message || '单句 AI 精讲失败', 4000);
+          });
+      }
+    });
+
+    // Persist user's self-translation practice drafts automatically
+    document.getElementById('insp-pane-sentences').addEventListener('input', (e) => {
+      const ta = e.target.closest('textarea[data-draft-key]');
+      if (ta) {
+        LexiRead.saveTranslationDraft(ta.dataset.draftKey, ta.value);
       }
     });
 
@@ -780,9 +887,26 @@
 
     // Flashcards view controls
     document.getElementById('flashcard-filters').addEventListener('click', (e) => {
+      if (e.target.closest('#btn-fc-unmastered')) {
+        LexiRead.State.flashcardOnlyUnmastered = !LexiRead.State.flashcardOnlyUnmastered;
+        document.getElementById('btn-fc-unmastered').classList.toggle('active', LexiRead.State.flashcardOnlyUnmastered);
+        LexiRead.State.flashcardIndex = 0;
+        LexiRead.State.flashcardFlipped = false;
+        LexiRead.Renderer.renderFlashcardsView();
+        return;
+      }
+      if (e.target.closest('#btn-fc-shuffle')) {
+        LexiRead.State.flashcardOrderSeed = LexiRead.State.flashcardOrderSeed ? 0 : Math.floor(Math.random() * 999999) + 1;
+        document.getElementById('btn-fc-shuffle').classList.toggle('active', LexiRead.State.flashcardOrderSeed > 0);
+        LexiRead.State.flashcardIndex = 0;
+        LexiRead.State.flashcardFlipped = false;
+        LexiRead.Renderer.renderFlashcardsView();
+        LexiRead.toast(LexiRead.State.flashcardOrderSeed ? '已随机打乱词卡顺序' : '已恢复原文顺序');
+        return;
+      }
       const btn = e.target.closest('[data-fc-cat]');
       if (!btn) return;
-      document.querySelectorAll('#flashcard-filters .filter-chip').forEach((c) => c.classList.remove('active'));
+      document.querySelectorAll('#flashcard-filters [data-fc-cat]').forEach((c) => c.classList.remove('active'));
       btn.classList.add('active');
       LexiRead.State.flashcardFilter = btn.dataset.fcCat;
       LexiRead.State.flashcardIndex = 0;
@@ -808,6 +932,7 @@
           const k = actBtn.dataset.fcKey;
           if (LexiRead.State.flashcardKnown.has(k)) LexiRead.State.flashcardKnown.delete(k);
           else LexiRead.State.flashcardKnown.add(k);
+          LexiRead.saveKnownSet();
         }
         LexiRead.Renderer.renderFlashcardsView();
         return;
@@ -926,6 +1051,37 @@
       }
     });
 
+    document.getElementById('btn-copy-config').addEventListener('click', async () => {
+      const cur = readSettingsForm();
+      try {
+        const encoded = 'LEXI1:' + btoa(unescape(encodeURIComponent(JSON.stringify(cur))));
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(encoded);
+          LexiRead.toast('已复制配置码（仅含本机参数，可在手机端导入同步）');
+        } else {
+          window.prompt('复制以下配置码到另一台设备导入：', encoded);
+        }
+      } catch (_) {
+        LexiRead.toast('复制失败，请手动保存配置');
+      }
+    });
+
+    document.getElementById('btn-import-config').addEventListener('click', () => {
+      const raw = window.prompt('粘贴从另一台设备复制的配置码（LEXI1:...）：');
+      if (!raw || !raw.trim()) return;
+      try {
+        const trimmed = raw.trim().replace(/^LEXI1:/, '');
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(trimmed))));
+        if (!decoded || typeof decoded !== 'object') throw new Error('无效配置');
+        LexiRead.saveSettings(decoded);
+        syncEngineStatusUi();
+        openSettingsModal();
+        LexiRead.toast('配置已导入并生效');
+      } catch (_) {
+        LexiRead.toast('配置码格式无效，请确认已完整复制');
+      }
+    });
+
     document.getElementById('btn-save-settings').addEventListener('click', () => {
       const next = readSettingsForm();
       LexiRead.saveSettings(next);
@@ -934,11 +1090,45 @@
       LexiRead.toast('配置已安全保存到本机浏览器');
     });
 
-    // Escape closes modal/popover
+    // Global keyboard shortcuts (Escape, Flashcards Space/Arrows/K, Sentence Studio 1-5)
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         hideWordPopover();
         closeSettingsModal();
+        const lb = document.getElementById('photo-lightbox');
+        if (lb) lb.hidden = true;
+        return;
+      }
+
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+      if (!document.getElementById('settings-modal').hidden) return;
+
+      if (LexiRead.State.currentView === 'flashcards') {
+        if (e.key === ' ' || e.key === 'Spacebar') {
+          e.preventDefault();
+          LexiRead.State.flashcardFlipped = !LexiRead.State.flashcardFlipped;
+          LexiRead.Renderer.renderFlashcardsView();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          LexiRead.State.flashcardIndex--;
+          LexiRead.State.flashcardFlipped = false;
+          LexiRead.Renderer.renderFlashcardsView();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          LexiRead.State.flashcardIndex++;
+          LexiRead.State.flashcardFlipped = false;
+          LexiRead.Renderer.renderFlashcardsView();
+        } else if (e.key === 'k' || e.key === 'K') {
+          const btn = document.querySelector('[data-fc-action="known"]');
+          if (btn) btn.click();
+        }
+      } else if (LexiRead.State.currentView === 'reader' && LexiRead.State.currentArticle) {
+        if (/^[1-5]$/.test(e.key) && document.getElementById('insp-pane-sentences').classList.contains('active')) {
+          LexiRead.State.sentenceStepMode = 'guided';
+          LexiRead.State.sentenceCurrentStep = Number(e.key);
+          LexiRead.Renderer.renderComplexSentenceStudio(LexiRead.State.currentArticle);
+        }
       }
     });
   }
@@ -946,6 +1136,7 @@
   /* -------------------- Bootstrap -------------------- */
   function init() {
     LexiRead.initTheme();
+    LexiRead.applyFontSize(LexiRead.State.fontSizeRem);
     LexiRead.Renderer.renderSampleList();
     LexiRead.Renderer.renderLibraryView('');
     syncEngineStatusUi();

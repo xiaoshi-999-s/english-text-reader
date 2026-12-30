@@ -153,12 +153,14 @@
       .map(
         (p, idx) => `
       <div class="photo-thumb" data-photo-id="${esc(p.id)}">
-        <img src="${p.dataUrl}" alt="第 ${idx + 1} 页教材照片" />
+        <img src="${p.dataUrl}" alt="第 ${idx + 1} 页教材照片" data-photo-preview="${idx}" title="点击放大检查清晰度" />
         <div class="photo-thumb-bar">
-          <span>第 ${idx + 1} 页</span>
+          <span>P${idx + 1}</span>
           <div class="photo-thumb-actions">
+            <button type="button" class="photo-mini-btn ${p.enhanced ? 'active' : ''}" data-photo-action="enhance" data-photo-idx="${idx}" title="扫描文档增白锐化">增</button>
             <button type="button" class="photo-mini-btn" data-photo-action="rotate" data-photo-idx="${idx}" title="顺时针旋转 90°">↻</button>
-            ${idx > 0 ? `<button type="button" class="photo-mini-btn" data-photo-action="left" data-photo-idx="${idx}" title="前移一页">←</button>` : ''}
+            ${idx > 0 ? `<button type="button" class="photo-mini-btn" data-photo-action="left" data-photo-idx="${idx}" title="前移">←</button>` : ''}
+            ${idx < photos.length - 1 ? `<button type="button" class="photo-mini-btn" data-photo-action="right" data-photo-idx="${idx}" title="后移">→</button>` : ''}
             <button type="button" class="photo-mini-btn" data-photo-action="remove" data-photo-idx="${idx}" title="移除">×</button>
           </div>
         </div>
@@ -347,6 +349,8 @@
       .join('');
 
     const stepLabels = ['1 主干', '2 成分', '3 语序', '4 译文', '5 技巧'];
+    const draftKey = `${article.id || 'art'}::${item.id || idx}`;
+    const savedDraft = (LexiRead.State.translationDrafts && LexiRead.State.translationDrafts[draftKey]) || '';
 
     stageEl.innerHTML = `
       <div class="sent-card-header">
@@ -355,6 +359,7 @@
           <span>P${(item.paragraphIndex || 0) + 1} · ${esc(item.difficulty || '')}</span>
         </div>
         <div style="display:flex;gap:5px;">
+          <button type="button" class="btn btn-ghost btn-xs" data-ai-explain-complex="${idx}" title="使用已配置的 AI 模型深度精讲此句">AI 细讲</button>
           <button type="button" class="btn btn-ghost btn-xs" data-locate-complex="${idx}">定位</button>
           <button type="button" class="btn btn-ghost btn-xs" data-speak-text="${esc(item.en)}">朗读</button>
         </div>
@@ -432,9 +437,9 @@
                 <div>${esc(item.polishedZh || '')}</div>
               </div>
             </div>
-            <details class="trans-practice-box">
-              <summary>自己试译对比</summary>
-              <textarea rows="2" placeholder="输入你的中文译文…"></textarea>
+            <details class="trans-practice-box" ${savedDraft ? 'open' : ''}>
+              <summary>自己试译对比${savedDraft ? '（已自动保存草稿）' : ''}</summary>
+              <textarea rows="2" data-draft-key="${esc(draftKey)}" placeholder="输入你的中文译文（自动保存在本机）…">${esc(savedDraft)}</textarea>
             </details>
           </div>
         </div>
@@ -638,7 +643,7 @@
       ${vocabItem.tip ? `<div style="font-size:0.8rem;color:var(--ink-secondary);margin-bottom:6px;">${esc(vocabItem.tip)}</div>` : ''}
       <div style="display:flex;gap:8px;margin-top:8px;">
         <button type="button" class="btn btn-secondary btn-xs" data-speak-text="${esc(vocabItem.word)}">发音</button>
-        <button type="button" class="btn btn-primary btn-xs" data-open-vocab-card="${vocabItem._idx}">在词表查看</button>
+        ${typeof vocabItem._idx === 'number' ? `<button type="button" class="btn btn-primary btn-xs" data-open-vocab-card="${vocabItem._idx}">在词表查看</button>` : ''}
       </div>
     `;
 
@@ -684,12 +689,25 @@
     }
 
     const cat = LexiRead.State.flashcardFilter;
-    const cards = cat === 'all' ? pool : pool.filter((v) => v.category === cat);
+    let cards = cat === 'all' ? pool.slice() : pool.filter((v) => v.category === cat);
+    if (LexiRead.State.flashcardOnlyUnmastered) {
+      cards = cards.filter((v) => !LexiRead.State.flashcardKnown.has(`${v.category}_${v.word}`));
+    }
+    if (LexiRead.State.flashcardOrderSeed > 0 && cards.length > 1) {
+      let seed = LexiRead.State.flashcardOrderSeed;
+      for (let i = cards.length - 1; i > 0; i--) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const j = seed % (i + 1);
+        const tmp = cards[i];
+        cards[i] = cards[j];
+        cards[j] = tmp;
+      }
+    }
 
     if (!cards.length) {
       stage.innerHTML = `
         <div class="empty-state">
-          <p>当前分类暂无词卡，请切换分类或先打开一篇课文。</p>
+          <p>${LexiRead.State.flashcardOnlyUnmastered ? '当前分类词汇已全部掌握！可关闭「仅未掌握」重温全部词卡。' : '当前分类暂无词卡，请切换分类或先打开一篇课文。'}</p>
         </div>
       `;
       return;
@@ -755,6 +773,7 @@
         <button type="button" class="btn btn-ghost btn-sm" data-fc-action="known" data-fc-key="${esc(cardKey)}">${isKnown ? '已掌握' : '标记掌握'}</button>
         <button type="button" class="btn btn-secondary btn-sm" data-fc-action="next">下一词 →</button>
       </div>
+      <div style="text-align:center;margin-top:8px;font-size:0.74rem;color:var(--ink-muted);">快捷键：空格翻转 · ←/→ 切换 · K 标记掌握</div>
     `;
   }
 

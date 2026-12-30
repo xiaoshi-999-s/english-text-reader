@@ -7,6 +7,10 @@
   const STORAGE_SETTINGS_KEY = 'lexiread_settings_v1';
   const STORAGE_LIBRARY_KEY = 'lexiread_library_v1';
   const STORAGE_THEME_KEY = 'lexiread_theme_v1';
+  const STORAGE_KNOWN_KEY = 'lexiread_known_v1';
+  const STORAGE_DRAFTS_KEY = 'lexiread_drafts_v1';
+  const STORAGE_FONTSIZE_KEY = 'lexiread_fontsize_v1';
+  const STORAGE_LAST_ID_KEY = 'lexiread_last_article_v1';
 
   const DEFAULT_SETTINGS = {
     engineMode: 'gemini', // 'gemini' | 'openai' | 'offline'
@@ -44,12 +48,87 @@
     vocabFilter: 'all',
     vocabSearch: '',
     flashcardFilter: 'all',
+    flashcardOnlyUnmastered: false,
+    flashcardOrderSeed: 0,
     flashcardIndex: 0,
     flashcardFlipped: false,
-    flashcardKnown: new Set(),
-    uploadedPhotos: [], // [{ id, name, dataUrl, base64, mimeType, rotation, width, height }]
+    flashcardKnown: loadKnownSet(),
+    translationDrafts: loadDrafts(),
+    fontSizeRem: loadFontSize(),
+    uploadedPhotos: [], // [{ id, name, dataUrl, base64, mimeType, rotation, enhanced, width, height }]
     activeAbortController: null
   };
+
+  function loadKnownSet() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KNOWN_KEY);
+      if (!raw) return new Set();
+      const arr = JSON.parse(raw);
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function saveKnownSet() {
+    try {
+      localStorage.setItem(STORAGE_KNOWN_KEY, JSON.stringify(Array.from(LexiRead.State.flashcardKnown)));
+    } catch (_) {}
+  }
+
+  function loadDrafts() {
+    try {
+      const raw = localStorage.getItem(STORAGE_DRAFTS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveTranslationDraft(draftKey, text) {
+    if (!draftKey) return;
+    if (text && text.trim()) {
+      LexiRead.State.translationDrafts[draftKey] = text;
+    } else {
+      delete LexiRead.State.translationDrafts[draftKey];
+    }
+    try {
+      localStorage.setItem(STORAGE_DRAFTS_KEY, JSON.stringify(LexiRead.State.translationDrafts));
+    } catch (_) {}
+  }
+
+  function loadFontSize() {
+    try {
+      const v = parseFloat(localStorage.getItem(STORAGE_FONTSIZE_KEY));
+      return v >= 0.9 && v <= 1.45 ? v : 1.09;
+    } catch (_) {
+      return 1.09;
+    }
+  }
+
+  function applyFontSize(remVal) {
+    const clamped = Math.max(0.92, Math.min(1.42, Math.round(remVal * 100) / 100));
+    LexiRead.State.fontSizeRem = clamped;
+    document.documentElement.style.setProperty('--passage-font-size', `${clamped}rem`);
+    try {
+      localStorage.setItem(STORAGE_FONTSIZE_KEY, String(clamped));
+    } catch (_) {}
+    return clamped;
+  }
+
+  function setLastArticleId(id) {
+    try {
+      if (id) localStorage.setItem(STORAGE_LAST_ID_KEY, id);
+    } catch (_) {}
+  }
+
+  function getLastArticleId() {
+    try {
+      return localStorage.getItem(STORAGE_LAST_ID_KEY) || '';
+    } catch (_) {
+      return '';
+    }
+  }
 
   function loadSettings() {
     try {
@@ -265,6 +344,11 @@
   LexiRead.saveLibrary = saveLibrary;
   LexiRead.upsertLibraryArticle = upsertLibraryArticle;
   LexiRead.deleteLibraryArticle = deleteLibraryArticle;
+  LexiRead.saveKnownSet = saveKnownSet;
+  LexiRead.saveTranslationDraft = saveTranslationDraft;
+  LexiRead.applyFontSize = applyFontSize;
+  LexiRead.setLastArticleId = setLastArticleId;
+  LexiRead.getLastArticleId = getLastArticleId;
   LexiRead.isAiConfigured = isAiConfigured;
   LexiRead.getActiveEngineLabel = getActiveEngineLabel;
   LexiRead.escapeHtml = escapeHtml;

@@ -118,32 +118,72 @@ ${titleHint ? `用户给出的标题参考：${titleHint}\n` : ''}${customFocus 
 ${hasText ? `\n以下是课文英文原文：\n"""\n${opts.text.trim()}\n"""` : '\n请仔细识读附带的教材照片并完成上述完整精读 JSON 输出。'}`;
   }
 
+  function repairTruncatedJson(str) {
+    // Sanitize stray control chars inside strings
+    let s = str.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ' ');
+    // Strip trailing incomplete key/value fragment after last complete comma or value
+    s = s.replace(/,\s*([}\]])/g, '$1');
+    try {
+      return JSON.parse(s);
+    } catch (_) {}
+
+    // Balanced brace/bracket auto-closer for truncated long LLM outputs
+    let inStr = false;
+    let escNext = false;
+    const stack = [];
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (escNext) {
+        escNext = false;
+        continue;
+      }
+      if (ch === '\\' && inStr) {
+        escNext = true;
+        continue;
+      }
+      if (ch === '"') {
+        inStr = !inStr;
+        continue;
+      }
+      if (!inStr) {
+        if (ch === '{') stack.push('}');
+        else if (ch === '[') stack.push(']');
+        else if ((ch === '}' || ch === ']') && stack.length && stack[stack.length - 1] === ch) {
+          stack.pop();
+        }
+      }
+    }
+    let candidate = s;
+    if (inStr) candidate += '"';
+    candidate = candidate.replace(/,\s*$/, '');
+    while (stack.length) candidate += stack.pop();
+    candidate = candidate.replace(/,\s*([}\]])/g, '$1');
+    return JSON.parse(candidate);
+  }
+
   function extractJsonString(rawText) {
     if (!rawText) throw new Error('模型返回内容为空，请重试。');
     let text = String(rawText).trim();
 
-    // Strip ```json ... ``` markdown fences
     const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
     if (fenceMatch) {
       text = fenceMatch[1].trim();
     }
 
-    // Locate outermost JSON object
     const firstBrace = text.indexOf('{');
-    const lastBrace = text.lastIndexOf('}');
-    if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
+    if (firstBrace === -1) {
       throw new Error('模型未返回有效的 JSON 格式，请检查所选模型或重试。');
     }
-    const sliced = text.slice(firstBrace, lastBrace + 1);
+    const lastBrace = text.lastIndexOf('}');
+    const sliced = lastBrace > firstBrace ? text.slice(firstBrace, lastBrace + 1) : text.slice(firstBrace);
+
     try {
       return JSON.parse(sliced);
     } catch (e1) {
-      // Attempt light cleanup of common trailing comma errors
-      const repaired = sliced.replace(/,\s*([}\]])/g, '$1');
       try {
-        return JSON.parse(repaired);
-      } catch (e2) {
-        throw new Error(`解析模型 JSON 结果失败（可能是长文章输出被截断，可尝试分次上传或换用 gemini-2.5-flash）：${e1.message}`);
+        return repairTruncatedJson(sliced);
+      } catch (_) {
+        throw new Error(`解析模型 JSON 结果失败（可能是长文章输出被截断，建议分页上传或换用 gemini-2.5-flash）：${e1.message}`);
       }
     }
   }
@@ -317,6 +357,13 @@ ${hasText ? `\n以下是课文英文原文：\n"""\n${opts.text.trim()}\n"""` : 
     parts.push({ text: buildAnalysisPrompt(options) });
 
     const payload = {
+      systemInstruction: {
+        parts: [
+          {
+            text: 'You are an expert Chinese university English reading professor and translation mentor. Output strictly valid JSON following the user schema with zero extra commentary.'
+          }
+        ]
+      },
       contents: [{ role: 'user', parts }],
       generationConfig: {
         temperature: 0.25,
@@ -529,8 +576,95 @@ ${hasText ? `\n以下是课文英文原文：\n"""\n${opts.text.trim()}\n"""` : 
     throw new Error('当前未选择 AI 模式');
   }
 
+  async function explainSingleSentenceWithAi(sentenceEn, contextParagraph, settings) {
+    const prompt = `你是一位顶尖中国高校英语语法与英汉翻译名师。请对下面这个英文长难句进行深度 5 步拆解与翻译教学，并严格返回纯 JSON 对象：
+{
+  "difficulty": "如：高难 · 34 词",
+  "grammarTags": ["2-4个核心语法标签"],
+  "segments": [{"text": "连续切分原句的片段（拼接还原整句，保留空格）", "role": "subject|verb|object|attributive|adverbial|nonfinite|parenthetical", "label": "中文语法成分标签"}],
+  "skeleton": {"en": "剥离修饰后的英文核心主干", "zh": "主干极简中文意思", "subject": "主语", "verb": "谓语", "object": "宾/表语"},
+  "clauses": [{"role": "attributive|adverbial|nonfinite|parenthetical|object|subject", "label": "① 修饰成分/从句名称", "target": "修饰对象/语法作用", "en": "英文片段", "zh": "局部中文语义"}],
+  "reorderSteps": ["语序重组步骤1", "步骤2", "步骤3"],
+  "literalZh": "分块直译（暴露翻译腔对照用）",
+  "polishedZh": "地道流畅的润色中文精译",
+  "techniques": [{"name": "翻译技巧名", "desc": "结合本句具体词语的教学讲解"}]
+}
+目标句子："""${sentenceEn}"""
+${contextParagraph ? `所在段落上下文："""${contextParagraph}"""` : ''}`;
+
+    let rawOut = '';
+    if (settings.engineMode === 'gemini') {
+      const modelId = getGeminiModelId(settings);
+      const { url, headers } = buildGeminiEndpoint(settings, modelId);
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 4096, responseMimeType: 'application/json' }
+        })
+      });
+      const text = await resp.text();
+      if (!resp.ok) throw new Error(`Gemini 精讲单句失败 (${resp.status})`);
+      const j = JSON.parse(text);
+      const parts = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
+      rawOut = Array.isArray(parts) ? parts.map((p) => p.text || '').join('') : '';
+    } else if (settings.engineMode === 'openai') {
+      const baseUrl = (settings.openaiBaseUrl || '').trim().replace(/\/+$/, '');
+      const model = (settings.openaiModel || '').trim();
+      const headers = { 'Content-Type': 'application/json' };
+      if ((settings.openaiApiKey || '').trim()) headers['Authorization'] = `Bearer ${settings.openaiApiKey.trim()}`;
+      const resp = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          messages: [
+            { role: 'system', content: 'Output strictly valid JSON matching the requested schema.' },
+            { role: 'user', content: prompt }
+          ]
+        })
+      });
+      const text = await resp.text();
+      if (!resp.ok) throw new Error(`AI 精讲单句失败 (${resp.status})`);
+      const j = JSON.parse(text);
+      rawOut = (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+    } else {
+      throw new Error('请先在右上角配置 Google Gemini 或其他 AI 模型');
+    }
+
+    const data = extractJsonString(rawOut);
+    const validRoles = new Set(['subject', 'verb', 'object', 'attributive', 'adverbial', 'nonfinite', 'parenthetical']);
+    return {
+      difficulty: String(data.difficulty || 'AI 深度拆解').trim(),
+      grammarTags: Array.isArray(data.grammarTags) ? data.grammarTags.map(String) : ['复杂句结构'],
+      segments:
+        Array.isArray(data.segments) && data.segments.length
+          ? data.segments.map((s) => ({
+              text: String(s.text || ''),
+              role: validRoles.has(s.role) ? s.role : 'object',
+              label: String(s.label || '')
+            }))
+          : [{ text: sentenceEn, role: 'subject', label: '原句' }],
+      skeleton: {
+        en: String((data.skeleton && data.skeleton.en) || '').trim(),
+        zh: String((data.skeleton && data.skeleton.zh) || '').trim(),
+        subject: String((data.skeleton && data.skeleton.subject) || '').trim(),
+        verb: String((data.skeleton && data.skeleton.verb) || '').trim(),
+        object: String((data.skeleton && data.skeleton.object) || '').trim()
+      },
+      clauses: Array.isArray(data.clauses) ? data.clauses : [],
+      reorderSteps: Array.isArray(data.reorderSteps) ? data.reorderSteps.map(String) : [],
+      literalZh: String(data.literalZh || '').trim(),
+      polishedZh: String(data.polishedZh || '').trim(),
+      techniques: Array.isArray(data.techniques) ? data.techniques : []
+    };
+  }
+
   LexiRead.AiEngine = {
     analyzeWithAi,
+    explainSingleSentenceWithAi,
     testConnection,
     getGeminiModelId
   };
