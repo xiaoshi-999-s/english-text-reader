@@ -32,6 +32,7 @@
     CET6: new Map(),
     RARE: new Map(),
     POLYSEMY: new Map(),
+    PHRASES: new Map(),
     BASIC: new Set()
   };
 
@@ -42,6 +43,8 @@
     library: loadLibrary(),
     currentArticle: null,
     currentView: 'studio',
+    activeInputTab: 'photo',
+    ttsRate: loadTtsRate(),
     selectedComplexIdx: 0,
     sentenceStepMode: 'guided', // 'guided' | 'all'
     sentenceCurrentStep: 1,
@@ -104,6 +107,27 @@
     } catch (_) {
       return 1.09;
     }
+  }
+
+  function loadTtsRate() {
+    try {
+      const v = parseFloat(localStorage.getItem('lexiread_tts_rate_v1'));
+      return v >= 0.7 && v <= 1.4 ? v : 1.0;
+    } catch (_) {
+      return 1.0;
+    }
+  }
+
+  function cycleTtsRate() {
+    const steps = [0.85, 1.0, 1.2];
+    const cur = LexiRead.State.ttsRate || 1.0;
+    const idx = steps.findIndex((r) => Math.abs(r - cur) < 0.05);
+    const next = steps[(idx + 1) % steps.length];
+    LexiRead.State.ttsRate = next;
+    try {
+      localStorage.setItem('lexiread_tts_rate_v1', String(next));
+    } catch (_) {}
+    return next;
   }
 
   function applyFontSize(remVal) {
@@ -261,27 +285,93 @@
     }, durationMs || 2800);
   }
 
-  // Offline Web Speech API TTS for English words & paragraphs
-  function speakEnglish(text, rate) {
+  // Offline Web Speech API TTS for English words & sequential paragraphs
+  let speechSessionId = 0;
+
+  function pickEnglishVoice() {
+    const voices = window.speechSynthesis.getVoices();
+    return (
+      voices.find((v) => /en[-_]US/i.test(v.lang) && /natural|google|samantha|aria|jenny/i.test(v.name)) ||
+      voices.find((v) => /en[-_](US|GB)/i.test(v.lang)) ||
+      null
+    );
+  }
+
+  function speakEnglish(text, rate, onEnd) {
     if (!('speechSynthesis' in window)) {
       toast('当前浏览器不支持语音朗读');
+      if (onEnd) onEnd();
       return;
     }
     const clean = String(text || '').trim();
-    if (!clean) return;
+    if (!clean) {
+      if (onEnd) onEnd();
+      return;
+    }
+    speechSessionId++;
+    const sid = speechSessionId;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(clean);
     utter.lang = 'en-US';
-    utter.rate = rate || 0.94;
-    const voices = window.speechSynthesis.getVoices();
-    const enVoice =
-      voices.find((v) => /en[-_]US/i.test(v.lang) && /natural|google|samantha|aria|jenny/i.test(v.name)) ||
-      voices.find((v) => /en[-_](US|GB)/i.test(v.lang));
+    utter.rate = rate || LexiRead.State.ttsRate || 1.0;
+    const enVoice = pickEnglishVoice();
     if (enVoice) utter.voice = enVoice;
+    utter.onend = () => {
+      if (sid === speechSessionId && onEnd) onEnd();
+    };
+    utter.onerror = () => {
+      if (sid === speechSessionId && onEnd) onEnd();
+    };
     window.speechSynthesis.speak(utter);
   }
 
+  function speakSequence(items, rate, onItemStart, onDone) {
+    if (!('speechSynthesis' in window)) {
+      toast('当前浏览器不支持语音朗读');
+      if (onDone) onDone();
+      return;
+    }
+    if (!items || !items.length) {
+      if (onDone) onDone();
+      return;
+    }
+    speechSessionId++;
+    const sid = speechSessionId;
+    window.speechSynthesis.cancel();
+    const enVoice = pickEnglishVoice();
+    const playRate = rate || LexiRead.State.ttsRate || 1.0;
+
+    let idx = 0;
+    function next() {
+      if (sid !== speechSessionId) return;
+      if (idx >= items.length) {
+        if (onDone) onDone();
+        return;
+      }
+      const curIdx = idx++;
+      const text = String(items[curIdx] || '').trim();
+      if (!text) {
+        next();
+        return;
+      }
+      if (onItemStart) onItemStart(curIdx);
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = playRate;
+      if (enVoice) utter.voice = enVoice;
+      utter.onend = () => {
+        if (sid === speechSessionId) next();
+      };
+      utter.onerror = () => {
+        if (sid === speechSessionId && onDone) onDone();
+      };
+      window.speechSynthesis.speak(utter);
+    }
+    next();
+  }
+
   function stopSpeaking() {
+    speechSessionId++;
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -355,7 +445,9 @@
   LexiRead.uid = uid;
   LexiRead.toast = toast;
   LexiRead.speakEnglish = speakEnglish;
+  LexiRead.speakSequence = speakSequence;
   LexiRead.stopSpeaking = stopSpeaking;
+  LexiRead.cycleTtsRate = cycleTtsRate;
   LexiRead.parsePipeDict = parsePipeDict;
   LexiRead.initTheme = initTheme;
   LexiRead.cycleTheme = cycleTheme;

@@ -198,8 +198,37 @@
     return `P${paraIndex + 1} · 展开论证 / 分层阐释`;
   }
 
+  function matchPhrasesInSentence(sent) {
+    const phrasesDict = LexiRead.Dict.PHRASES;
+    if (!phrasesDict || !phrasesDict.size) return [];
+    const hits = [];
+    const lower = sent.toLowerCase();
+    phrasesDict.forEach((entry, phraseKey) => {
+      // Allow inflected first word (e.g. "bridges the divide", "bridging the divide", "rests heavily on")
+      const parts = phraseKey.split(/\s+/);
+      if (parts.length < 2) return;
+      const head = parts[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const tail = parts
+        .slice(1)
+        .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .join('\\s+');
+      // Quick pre-filter on last word to keep scanning blazing fast
+      if (!lower.includes(parts[parts.length - 1])) return;
+      const headFlex = parts[0].length >= 4 ? `${head.replace(/e$/, '')}[a-z]{0,4}` : `${head}[a-z]{0,2}`;
+      const re = new RegExp(`\\b(${headFlex}(?:\\s+[a-z]+ly)?\\s+${tail})\\b`, 'i');
+      const m = re.exec(sent);
+      if (m) {
+        hits.push({
+          matchedText: m[1],
+          entry
+        });
+      }
+    });
+    return hits;
+  }
+
   /**
-   * Extract CET-4, CET-6, Rare/Terminology, and Polysemy (熟词生义)
+   * Extract CET-4, CET-6, Rare/Terminology, Multi-Word Phrases, and Polysemy (熟词生义)
    */
   function extractVocabularyOffline(paragraphs, levelFocus) {
     const dict = LexiRead.Dict;
@@ -209,6 +238,27 @@
       const sentences = splitSentences(paragraphs[pIdx]);
       for (let sIdx = 0; sIdx < sentences.length; sIdx++) {
         const sent = sentences[sIdx];
+
+        // 0. Scan high-value multi-word academic phrases & collocations first
+        const phraseHits = matchPhrasesInSentence(sent);
+        for (let phIdx = 0; phIdx < phraseHits.length; phIdx++) {
+          const hit = phraseHits[phIdx];
+          const pKey = `phrase_${hit.entry.phrase}`;
+          if (!foundMap.has(pKey)) {
+            foundMap.set(pKey, {
+              word: hit.matchedText,
+              lemma: hit.entry.phrase,
+              ipa: '',
+              pos: '短语搭配',
+              category: 'phrase',
+              meaning: hit.entry.meaning,
+              tip: hit.entry.tip,
+              context: sent,
+              paragraphIndex: pIdx,
+              priority: 95
+            });
+          }
+        }
         const wordMatches = sent.match(/[A-Za-z][A-Za-z'-]*/g) || [];
         const lowerTokens = wordMatches.map((w) => w.toLowerCase());
 
@@ -760,10 +810,18 @@
 
   function collectSentenceWordHints(sent) {
     const dict = LexiRead.Dict;
-    const words = sent.match(/[A-Za-z][A-Za-z'-]*/g) || [];
     const seen = new Set();
     const hints = [];
 
+    // Include matched multi-word phrases first for accurate reading comprehension
+    const phHits = matchPhrasesInSentence(sent);
+    for (let i = 0; i < phHits.length && hints.length < 4; i++) {
+      const h = phHits[i];
+      hints.push(`${h.matchedText} [短语:${h.entry.meaning.split('；')[0]}]`);
+      h.entry.phrase.split(/\s+/).forEach((w) => seen.add(w));
+    }
+
+    const words = sent.match(/[A-Za-z][A-Za-z'-]*/g) || [];
     for (const raw of words) {
       const lower = raw.toLowerCase();
       if (lower.length < 3 || STOP_WORDS.has(lower) || seen.has(lower)) continue;
@@ -1019,8 +1077,15 @@
     };
   }
 
+  function deconstructCustomSentenceOffline(sentenceEn, paraIndex, idx) {
+    const clean = String(sentenceEn || '').trim();
+    const cx = scoreSentenceComplexity(clean);
+    return deconstructSentenceOffline(clean, paraIndex || 0, cx.tags.length ? cx.tags : ['自定义拆解句'], idx || 0);
+  }
+
   LexiRead.OfflineEngine = {
     analyzeOffline,
+    deconstructCustomSentenceOffline,
     splitSentences,
     getCandidateLemmas,
     lookupAnyWordOffline,

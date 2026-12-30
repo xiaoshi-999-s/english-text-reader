@@ -54,7 +54,7 @@ ${titleHint ? `用户给出的标题参考：${titleHint}\n` : ''}${customFocus 
       "lemma": "词典原型（小写）",
       "ipa": "/音标/",
       "pos": "词性，如 v. / n. / adj.",
-      "category": "必须是以下四个枚举值之一：polysemy（熟词生义） | cet4（四级核心词） | cet6（六级进阶词） | rare（生僻词或专业术语）",
+      "category": "必须是以下五个枚举值之一：polysemy（熟词生义） | phrase（高价值固定搭配/短语） | cet4（四级核心词） | cet6（六级进阶词） | rare（生僻词或专业术语）",
       "commonMeaning": "仅当 category 为 polysemy 时必填：学习者最熟悉的常见含义（如：天气；地址；小说）",
       "meaning": "该词在【本文具体语境】下的精准中文释义（若为术语请标明领域，如 [神经科学术语] ...）",
       "tip": "当 category 为 polysemy 时重点说明为什么在这里不能按常见熟义理解、固定搭配及辨析要点；其他词可简写用法或留空",
@@ -85,8 +85,8 @@ ${titleHint ? `用户给出的标题参考：${titleHint}\n` : ''}${customFocus 
       "clauses": [
         {
           "role": "attributive | adverbial | nonfinite | parenthetical | object | subject",
-          "label": "① 修饰成分/从句名称（如：which 引导非限制性定语从句）",
-          "target": "修饰对象或在句中充当的语法作用",
+          "label": "① 修饰成分/从句名称（如：which 引导非限制性定语从句；若含关键指代词 it/this/which/they 请同时标明指代前文哪个概念）",
+          "target": "修饰对象、指代消解或在句中充当的语法作用",
           "en": "该从句或短语的英文原文",
           "zh": "该从句或短语的局部中文语义"
         }
@@ -211,7 +211,7 @@ ${hasText ? `\n以下是课文英文原文：\n"""\n${opts.text.trim()}\n"""` : 
     const fullEn = paragraphs.map((p) => p.en).join('\n\n');
     const wc = LexiRead.OfflineEngine ? LexiRead.OfflineEngine.countWords(fullEn) : fullEn.split(/\s+/).length;
 
-    const validCats = new Set(['polysemy', 'cet4', 'cet6', 'rare']);
+    const validCats = new Set(['polysemy', 'phrase', 'cet4', 'cet6', 'rare']);
     const vocabulary = (Array.isArray(data.vocabulary) ? data.vocabulary : [])
       .filter((v) => v && v.word)
       .map((v) => {

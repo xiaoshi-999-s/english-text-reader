@@ -133,6 +133,9 @@
           </div>
         </div>
 
+        <!-- 上次精读快捷续读（仅当课文库有记录时显示） -->
+        <div class="recent-resume-bar" id="recent-resume-bar" hidden></div>
+
         <!-- 示例课文（单行紧贴下方，免配置体验） -->
         <div class="sample-strip-section">
           <div class="strip-label">示例课文（点击直接打开）</div>
@@ -162,6 +165,7 @@
             <div class="reader-actions">
               <button type="button" class="btn btn-ghost btn-xs" id="btn-reanalyze-ai">AI 重析</button>
               <button type="button" class="btn btn-ghost btn-xs" id="btn-export-md">导出 MD</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-export-csv" title="导出 CSV 词表（支持 Anki / Excel 直接导入）">导出词表</button>
               <button type="button" class="btn btn-ghost btn-xs" id="btn-print-sheet">打印</button>
               <button type="button" class="btn btn-secondary btn-xs" id="btn-goto-cards">词卡自测</button>
             </div>
@@ -204,6 +208,7 @@
                 <label class="toggle-chip"><input type="checkbox" data-toggle="key" checked /><span class="swatch sw-key"></span>中心句</label>
                 <label class="toggle-chip"><input type="checkbox" data-toggle="complex" checked /><span class="swatch sw-complex"></span>长难句</label>
                 <label class="toggle-chip"><input type="checkbox" data-toggle="polysemy" checked /><span class="swatch sw-poly"></span>熟词生义</label>
+                <label class="toggle-chip"><input type="checkbox" data-toggle="phrase" checked /><span class="swatch sw-phrase"></span>短语</label>
                 <label class="toggle-chip"><input type="checkbox" data-toggle="cet4" checked /><span class="swatch sw-cet4"></span>四级</label>
                 <label class="toggle-chip"><input type="checkbox" data-toggle="cet6" checked /><span class="swatch sw-cet6"></span>六级</label>
                 <label class="toggle-chip"><input type="checkbox" data-toggle="rare" checked /><span class="swatch sw-rare"></span>术语</label>
@@ -217,6 +222,7 @@
                   <input type="checkbox" id="toggle-inline-zh" />
                   <span>段下译文</span>
                 </label>
+                <button type="button" class="btn btn-ghost btn-xs" id="btn-tts-rate" title="切换朗读语速（0.85x / 1.0x / 1.2x）">1.0x</button>
                 <button type="button" class="btn btn-ghost btn-xs" id="btn-tts-all">朗读</button>
               </div>
             </div>
@@ -243,6 +249,16 @@
 
             <div class="insp-pane active" id="insp-pane-sentences">
               <div class="sentence-selector-bar" id="sentence-selector-bar"></div>
+              <details class="custom-sent-box" id="custom-sent-box">
+                <summary>+ 拆解自定义句子</summary>
+                <div class="custom-sent-form">
+                  <textarea id="custom-sent-input" rows="2" placeholder="粘贴课文中任意想拆解的英文句子…"></textarea>
+                  <div class="custom-sent-actions">
+                    <button type="button" class="btn btn-secondary btn-xs" id="btn-custom-sent-offline">离线拆解</button>
+                    <button type="button" class="btn btn-primary btn-xs" id="btn-custom-sent-ai">AI 深度拆解</button>
+                  </div>
+                </div>
+              </details>
               <div class="sentence-stage" id="sentence-stage"></div>
             </div>
 
@@ -280,6 +296,7 @@
           <div class="flashcard-filters" id="flashcard-filters">
             <button type="button" class="filter-chip active" data-fc-cat="all">全部</button>
             <button type="button" class="filter-chip" data-fc-cat="polysemy">熟词生义</button>
+            <button type="button" class="filter-chip" data-fc-cat="phrase">短语</button>
             <button type="button" class="filter-chip" data-fc-cat="cet4">CET-4</button>
             <button type="button" class="filter-chip" data-fc-cat="cet6">CET-6</button>
             <button type="button" class="filter-chip" data-fc-cat="rare">生僻/术语</button>
@@ -489,6 +506,7 @@
   <script src="js/data/vocab-cet6.js"></script>
   <script src="js/data/vocab-rare.js"></script>
   <script src="js/data/vocab-polysemy.js"></script>
+  <script src="js/data/vocab-phrases.js"></script>
   <script src="js/data/sample-articles.js"></script>
   <script src="js/ocr-engine.js"></script>
   <script src="js/offline-engine.js"></script>

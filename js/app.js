@@ -135,6 +135,7 @@
   }
 
   function switchInputTab(tabName) {
+    LexiRead.State.activeInputTab = tabName;
     document.querySelectorAll('.subtab').forEach((b) => {
       b.classList.toggle('active', b.dataset.inputTab === tabName);
     });
@@ -171,8 +172,28 @@
   /* -------------------- Core Analysis Orchestrator -------------------- */
   async function runAnalysis(forceOffline, overrideText) {
     const settings = LexiRead.State.settings;
-    const photos = overrideText ? [] : LexiRead.State.uploadedPhotos;
-    const rawText = overrideText != null ? overrideText : (document.getElementById('article-text-input').value || '').trim();
+    const activeTab = LexiRead.State.activeInputTab || 'photo';
+    const allPhotos = LexiRead.State.uploadedPhotos;
+    const boxText = (document.getElementById('article-text-input').value || '').trim();
+
+    let photos = [];
+    let rawText = '';
+    if (overrideText != null) {
+      rawText = String(overrideText).trim();
+    } else if (activeTab === 'photo') {
+      if (allPhotos.length) {
+        photos = allPhotos;
+      } else {
+        rawText = boxText;
+      }
+    } else {
+      if (boxText) {
+        rawText = boxText;
+      } else {
+        photos = allPhotos;
+      }
+    }
+
     const title = (document.getElementById('article-title-input').value || '').trim();
     const level = (document.getElementById('select-level') || {}).value || 'cet';
     const customFocus = (document.getElementById('input-custom-focus') || {}).value || '';
@@ -262,6 +283,7 @@
       if (badge) badge.textContent = String(LexiRead.State.library.length);
     }
     LexiRead.setLastArticleId(article.id);
+    LexiRead.Renderer.renderRecentResumeBar();
 
     LexiRead.Renderer.renderFullReader(article);
     switchView('reader');
@@ -572,6 +594,14 @@
       hideLoading();
     });
 
+    // Recent resume bar click
+    document.getElementById('recent-resume-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-resume-article]');
+      if (!btn) return;
+      const found = LexiRead.State.library.find((a) => a.id === btn.dataset.resumeArticle);
+      if (found) openArticle(found, false);
+    });
+
     // Sample click
     document.getElementById('sample-list').addEventListener('click', (e) => {
       const card = e.target.closest('[data-sample-id]');
@@ -600,6 +630,19 @@
       const safeName = (art.titleEn || 'lexiread-notes').replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]+/g, '_').slice(0, 48);
       downloadTextFile(`${safeName}_精读笔记.md`, md, 'text/markdown;charset=utf-8');
       LexiRead.toast('已导出 Markdown 精读笔记');
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const art = LexiRead.State.currentArticle;
+      if (!art) return;
+      const csv = LexiRead.Renderer.exportVocabCsv(art);
+      if (!csv) {
+        LexiRead.toast('当前课文暂无可导出的词汇');
+        return;
+      }
+      const safeName = (art.titleEn || 'lexiread-vocab').replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]+/g, '_').slice(0, 48);
+      downloadTextFile(`${safeName}_词表_Anki.csv`, csv, 'text/csv;charset=utf-8');
+      LexiRead.toast('已导出 CSV 词表（支持 Anki / Excel 直接打开）');
     });
 
     document.getElementById('btn-print-sheet').addEventListener('click', () => {
@@ -638,27 +681,89 @@
     });
 
     let speakingAll = false;
+    function clearSpeakingHighlights() {
+      document.querySelectorAll('.para-block.is-speaking').forEach((el) => el.classList.remove('is-speaking'));
+    }
+
+    const rateBtn = document.getElementById('btn-tts-rate');
+    function formatRate(r) {
+      return `${Number(r).toFixed(2).replace(/0$/, '')}x`;
+    }
+    if (rateBtn) {
+      rateBtn.textContent = formatRate(LexiRead.State.ttsRate || 1.0);
+      rateBtn.addEventListener('click', () => {
+        const next = LexiRead.cycleTtsRate();
+        rateBtn.textContent = formatRate(next);
+        LexiRead.toast(`朗读语速已切换为 ${rateBtn.textContent}`);
+      });
+    }
+
     document.getElementById('btn-tts-all').addEventListener('click', (e) => {
       const art = LexiRead.State.currentArticle;
       if (!art) return;
+      const btn = e.currentTarget;
       if (speakingAll) {
         LexiRead.stopSpeaking();
         speakingAll = false;
-        e.currentTarget.textContent = '朗读';
+        clearSpeakingHighlights();
+        btn.textContent = '朗读';
       } else {
-        const text = (art.paragraphs || []).map((p) => p.en).join('. ');
-        LexiRead.speakEnglish(text, 0.92);
+        const paras = (art.paragraphs || []).map((p) => p.en);
         speakingAll = true;
-        e.currentTarget.textContent = '停止';
+        btn.textContent = '停止';
+        LexiRead.speakSequence(
+          paras,
+          LexiRead.State.ttsRate,
+          (pIdx) => {
+            clearSpeakingHighlights();
+            const block = document.getElementById(`para-block-${pIdx}`);
+            if (block) {
+              block.classList.add('is-speaking');
+              block.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          },
+          () => {
+            speakingAll = false;
+            clearSpeakingHighlights();
+            btn.textContent = '朗读';
+          }
+        );
       }
     });
 
-    // Passage body clicks (words, complex pills, paragraph speak)
+    // Passage body clicks (words, key-sentence tags, complex pills, paragraph speak)
     document.getElementById('passage-body').addEventListener('click', (e) => {
       const speakBtn = e.target.closest('[data-speak-para]');
       if (speakBtn && LexiRead.State.currentArticle) {
-        const para = LexiRead.State.currentArticle.paragraphs[Number(speakBtn.dataset.speakPara)];
-        if (para) LexiRead.speakEnglish(para.en, 0.92);
+        const pIdx = Number(speakBtn.dataset.speakPara);
+        const para = LexiRead.State.currentArticle.paragraphs[pIdx];
+        if (para) {
+          speakingAll = false;
+          document.getElementById('btn-tts-all').textContent = '朗读';
+          clearSpeakingHighlights();
+          const block = document.getElementById(`para-block-${pIdx}`);
+          if (block) block.classList.add('is-speaking');
+          LexiRead.speakEnglish(para.en, LexiRead.State.ttsRate, () => {
+            if (block) block.classList.remove('is-speaking');
+          });
+        }
+        return;
+      }
+
+      const keyTag = e.target.closest('[data-open-key]');
+      if (keyTag && LexiRead.State.currentArticle) {
+        const kIdx = Number(keyTag.dataset.openKey);
+        switchInspectorTab('keys');
+        if (window.innerWidth <= 1024) setMobilePane('keys');
+        hideWordPopover();
+        setTimeout(() => {
+          const card = document.getElementById(`key-sent-card-${kIdx}`);
+          if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.add('highlighted');
+            setTimeout(() => card.classList.remove('highlighted'), 2000);
+          }
+        }, 50);
         return;
       }
 
@@ -833,6 +938,61 @@
       }
     });
 
+    // Custom sentence 5-step breakdown (+ 拆解自定义句子)
+    function appendCustomSentence(deconstructed) {
+      const art = LexiRead.State.currentArticle;
+      if (!art) return;
+      art.complexSentences = art.complexSentences || [];
+      art.complexSentences.push(deconstructed);
+      LexiRead.State.selectedComplexIdx = art.complexSentences.length - 1;
+      LexiRead.State.sentenceStepMode = 'all';
+      if (!art.isSample) LexiRead.upsertLibraryArticle(art);
+      LexiRead.Renderer.renderComplexSentenceStudio(art);
+      document.getElementById('custom-sent-input').value = '';
+      document.getElementById('custom-sent-box').open = false;
+    }
+
+    document.getElementById('btn-custom-sent-offline').addEventListener('click', () => {
+      const sent = (document.getElementById('custom-sent-input').value || '').trim();
+      if (!sent) {
+        LexiRead.toast('请先粘贴一句英文长难句');
+        return;
+      }
+      const art = LexiRead.State.currentArticle;
+      const nextIdx = art && art.complexSentences ? art.complexSentences.length : 0;
+      const item = LexiRead.OfflineEngine.deconstructCustomSentenceOffline(sent, 0, nextIdx);
+      item.id = LexiRead.uid('cs');
+      appendCustomSentence(item);
+      LexiRead.toast('已生成自定义句离线 5 步拆解');
+    });
+
+    document.getElementById('btn-custom-sent-ai').addEventListener('click', async () => {
+      const sent = (document.getElementById('custom-sent-input').value || '').trim();
+      if (!sent) {
+        LexiRead.toast('请先粘贴一句英文长难句');
+        return;
+      }
+      const s = LexiRead.State.settings;
+      if (s.engineMode === 'offline' || !LexiRead.isAiConfigured(s)) {
+        LexiRead.toast('请先在设置中配置 Google Gemini 或其他 AI 模型（也可点击左侧「离线拆解」）');
+        openSettingsModal();
+        return;
+      }
+      const btn = document.getElementById('btn-custom-sent-ai');
+      btn.disabled = true;
+      btn.textContent = '拆解中…';
+      try {
+        const res = await LexiRead.AiEngine.explainSingleSentenceWithAi(sent, '', s);
+        appendCustomSentence(Object.assign({ id: LexiRead.uid('cs'), paragraphIndex: 0, en: sent }, res));
+        LexiRead.toast('已完成自定义句 AI 深度 5 步拆解');
+      } catch (err) {
+        LexiRead.toast(err.message || 'AI 拆解失败', 4000);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'AI 深度拆解';
+      }
+    });
+
     // Persist user's self-translation practice drafts automatically
     document.getElementById('insp-pane-sentences').addEventListener('input', (e) => {
       const ta = e.target.closest('textarea[data-draft-key]');
@@ -960,6 +1120,7 @@
       if (delBtn) {
         LexiRead.deleteLibraryArticle(delBtn.dataset.libDel);
         LexiRead.Renderer.renderLibraryView(document.getElementById('library-search').value);
+        LexiRead.Renderer.renderRecentResumeBar();
         LexiRead.toast('已从本地课文库移除');
       }
     });
@@ -1137,6 +1298,7 @@
   function init() {
     LexiRead.initTheme();
     LexiRead.applyFontSize(LexiRead.State.fontSizeRem);
+    LexiRead.Renderer.renderRecentResumeBar();
     LexiRead.Renderer.renderSampleList();
     LexiRead.Renderer.renderLibraryView('');
     syncEngineStatusUi();

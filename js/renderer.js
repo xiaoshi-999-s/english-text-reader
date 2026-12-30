@@ -9,7 +9,8 @@
   const esc = (s) => LexiRead.escapeHtml(s);
 
   const CAT_META = {
-    polysemy: { label: '熟词生义', short: '熟词生义', cls: 'cat-polysemy', priority: 4 },
+    polysemy: { label: '熟词生义', short: '熟词生义', cls: 'cat-polysemy', priority: 5 },
+    phrase: { label: '短语搭配', short: '短语', cls: 'cat-phrase', priority: 4 },
     rare: { label: '生僻 / 术语', short: '生僻/术语', cls: 'cat-rare', priority: 3 },
     cet6: { label: 'CET-6 六级', short: '六级', cls: 'cat-cet6', priority: 2 },
     cet4: { label: 'CET-4 四级', short: '四级', cls: 'cat-cet4', priority: 1 }
@@ -69,17 +70,17 @@
   }
 
   /**
-   * Tokenize plain sentence text and wrap matched vocabulary words cleanly (zero nested HTML conflicts)
+   * Tokenize plain sentence text: match multi-word phrases first, then individual words cleanly (zero HTML nesting)
    */
-  function annotateSentenceTokens(sentenceText, vocabMap) {
-    const tokens = sentenceText.split(/([A-Za-z][A-Za-z'-]*)/g);
+  function annotatePlainWords(chunk, vocabMap) {
+    const tokens = chunk.split(/([A-Za-z][A-Za-z'-]*)/g);
     let html = '';
     for (let i = 0; i < tokens.length; i++) {
       const tok = tokens[i];
       if (!tok) continue;
       if (/^[A-Za-z][A-Za-z'-]*$/.test(tok)) {
         const match = lookupWordInVocab(tok, vocabMap);
-        if (match) {
+        if (match && match.category !== 'phrase') {
           const cat = match.category || 'cet4';
           const titleTip =
             cat === 'polysemy'
@@ -90,6 +91,47 @@
         }
       }
       html += esc(tok);
+    }
+    return html;
+  }
+
+  function annotateSentenceTokens(sentenceText, vocabMap, phraseItems) {
+    if (!phraseItems || !phraseItems.length) {
+      return annotatePlainWords(sentenceText, vocabMap);
+    }
+    // Find non-overlapping phrase occurrences (longest first)
+    const spans = [];
+    for (let i = 0; i < phraseItems.length; i++) {
+      const item = phraseItems[i];
+      const pat = (item.word || item.lemma || '').trim();
+      if (!pat || !pat.includes(' ')) continue;
+      const re = new RegExp(`\\b${pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
+      let m;
+      while ((m = re.exec(sentenceText)) !== null) {
+        const start = m.index;
+        const end = start + m[0].length;
+        const overlaps = spans.some((s) => !(end <= s.start || start >= s.end));
+        if (!overlaps) {
+          spans.push({ start, end, text: m[0], item });
+        }
+      }
+    }
+    if (!spans.length) return annotatePlainWords(sentenceText, vocabMap);
+    spans.sort((a, b) => a.start - b.start);
+
+    let html = '';
+    let cursor = 0;
+    for (let i = 0; i < spans.length; i++) {
+      const sp = spans[i];
+      if (sp.start > cursor) {
+        html += annotatePlainWords(sentenceText.slice(cursor, sp.start), vocabMap);
+      }
+      const tip = `【短语搭配】${sp.item.meaning}`;
+      html += `<span role="button" tabindex="0" class="vocab-mark vocab-phrase" data-vocab-idx="${sp.item._idx}" title="${esc(tip)}">${esc(sp.text)}</span>`;
+      cursor = sp.end;
+    }
+    if (cursor < sentenceText.length) {
+      html += annotatePlainWords(sentenceText.slice(cursor), vocabMap);
     }
     return html;
   }
@@ -117,6 +159,23 @@
       }
     }
     return -1;
+  }
+
+  function renderRecentResumeBar() {
+    const bar = document.getElementById('recent-resume-bar');
+    if (!bar) return;
+    const lib = LexiRead.State.library || [];
+    if (!lib.length) {
+      bar.hidden = true;
+      return;
+    }
+    const lastId = LexiRead.getLastArticleId();
+    const recent = lib.find((a) => a.id === lastId) || lib[0];
+    bar.hidden = false;
+    bar.innerHTML = `
+      <span class="recent-resume-title">上次精读：<strong>${esc(recent.titleEn)}</strong>${recent.titleZh ? `（${esc(recent.titleZh)}）` : ''}</span>
+      <button type="button" class="btn btn-secondary btn-xs" data-resume-article="${esc(recent.id)}">继续阅读 →</button>
+    `;
   }
 
   function renderSampleList() {
@@ -210,7 +269,11 @@
   function renderAnnotatedPassage(article) {
     const bodyEl = document.getElementById('passage-body');
     const showInlineZh = Boolean(document.getElementById('toggle-inline-zh') && document.getElementById('toggle-inline-zh').checked);
-    const vocabMap = buildVocabLookup(article.vocabulary || []);
+    const vocabList = article.vocabulary || [];
+    const vocabMap = buildVocabLookup(vocabList);
+    const phraseItems = vocabList
+      .filter((v) => v.category === 'phrase' && (v.word || '').includes(' '))
+      .sort((a, b) => (b.word || '').length - (a.word || '').length);
     const splitFn = LexiRead.OfflineEngine.splitSentences;
 
     const html = (article.paragraphs || [])
@@ -229,13 +292,13 @@
             let prefix = '';
             if (keyIdx !== -1) {
               const roleText = (article.keySentences[keyIdx].role || '中心句').includes('中心') ? '中心句' : '关键句';
-              prefix += `<span class="inline-tag tag-key" title="${esc(article.keySentences[keyIdx].reason || '段落中心/关键句')}">${esc(roleText)}</span>`;
+              prefix += `<button type="button" class="inline-tag tag-key" data-open-key="${keyIdx}" title="${esc(article.keySentences[keyIdx].reason || '点击查看中心句解析')}">${esc(roleText)}</button>`;
             }
             if (cxIdx !== -1) {
               prefix += `<button type="button" class="inline-tag tag-complex" data-open-complex="${cxIdx}" title="查看长难句 ${cxIdx + 1} 拆解">难${cxIdx + 1}</button>`;
             }
 
-            const innerTokens = annotateSentenceTokens(sent, vocabMap);
+            const innerTokens = annotateSentenceTokens(sent, vocabMap, phraseItems);
             return `<span class="${classes.join(' ')}" data-para="${pIdx}" data-sent="${sIdx}" data-key-idx="${keyIdx}" data-cx-idx="${cxIdx}">${prefix}${innerTokens}</span>`;
           })
           .join(' ');
@@ -474,6 +537,7 @@
     const counts = {
       all: all.length,
       polysemy: all.filter((v) => v.category === 'polysemy').length,
+      phrase: all.filter((v) => v.category === 'phrase').length,
       cet4: all.filter((v) => v.category === 'cet4').length,
       cet6: all.filter((v) => v.category === 'cet6').length,
       rare: all.filter((v) => v.category === 'rare').length
@@ -483,6 +547,7 @@
     const filters = [
       { id: 'all', label: `全部 ${counts.all}` },
       { id: 'polysemy', label: `熟词生义 ${counts.polysemy}` },
+      ...(counts.phrase > 0 ? [{ id: 'phrase', label: `短语 ${counts.phrase}` }] : []),
       { id: 'cet4', label: `四级 ${counts.cet4}` },
       { id: 'cet6', label: `六级 ${counts.cet6}` },
       { id: 'rare', label: `生僻/术语 ${counts.rare}` }
@@ -564,7 +629,7 @@
     listEl.innerHTML = keys
       .map(
         (k, idx) => `
-      <div class="key-sent-card">
+      <div class="key-sent-card" id="key-sent-card-${idx}">
         <div class="key-sent-head">
           <span class="key-role-pill">${esc(k.role || `P${(k.paragraphIndex || 0) + 1} 中心句`)}</span>
           <div style="display:flex;gap:8px;">
@@ -852,6 +917,7 @@
     lines.push('## 3. 重点词汇与「熟词生义」\n');
     const groups = [
       ['polysemy', '🔥 熟词生义'],
+      ['phrase', '🔗 高频短语搭配'],
       ['cet4', '📘 CET-4 四级词汇'],
       ['cet6', '🟣 CET-6 六级词汇'],
       ['rare', '🔬 生僻词与专业术语']
@@ -904,7 +970,27 @@
     return lines.join('\n');
   }
 
+  function exportVocabCsv(article) {
+    if (!article || !article.vocabulary || !article.vocabulary.length) return '';
+    const csvCell = (val) => `"${String(val == null ? '' : val).replace(/"/g, '""')}"`;
+    const rows = [
+      ['Word/Phrase', 'IPA', 'POS', 'Category', 'Common Meaning', 'Contextual Meaning', 'Tip', 'Context']
+        .map(csvCell)
+        .join(',')
+    ];
+    (article.vocabulary || []).forEach((v) => {
+      const catLabel = (CAT_META[v.category] && CAT_META[v.category].label) || v.category;
+      rows.push(
+        [v.word, v.ipa || '', v.pos || '', catLabel, v.commonMeaning || '', v.meaning || '', v.tip || '', v.context || '']
+          .map(csvCell)
+          .join(',')
+      );
+    });
+    return '\uFEFF' + rows.join('\r\n');
+  }
+
   LexiRead.Renderer = {
+    renderRecentResumeBar,
     renderSampleList,
     renderPhotoQueue,
     renderFullReader,
@@ -916,6 +1002,7 @@
     renderWordPopover,
     renderFlashcardsView,
     renderLibraryView,
-    exportArticleMarkdown
+    exportArticleMarkdown,
+    exportVocabCsv
   };
 })();

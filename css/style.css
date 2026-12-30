@@ -34,6 +34,10 @@
   --poly-border: #E11D48;
   --poly-text: #BE123C;
 
+  --phrase-bg: #FEF3C7;
+  --phrase-border: #D97706;
+  --phrase-text: #B45309;
+
   --cet4-bg: #E0F2FE;
   --cet4-border: #0284C7;
   --cet4-text: #0369A1;
@@ -105,6 +109,10 @@
   --poly-bg: rgba(244, 63, 94, 0.28);
   --poly-border: #FB7185;
   --poly-text: #FECDD3;
+
+  --phrase-bg: rgba(245, 158, 11, 0.2);
+  --phrase-border: #F59E0B;
+  --phrase-text: #FCD34D;
 
   --cet4-bg: rgba(56, 189, 248, 0.16);
   --cet4-border: #38BDF8;
@@ -700,6 +708,32 @@ button {
   gap: 8px;
 }
 
+/* Compact 1-line recent resume bar */
+.recent-resume-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  font-size: 0.82rem;
+}
+
+.recent-resume-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-secondary);
+}
+
+.recent-resume-title strong {
+  color: var(--ink-primary);
+  font-family: var(--font-serif);
+}
+
 /* Compact 3-column Sample Strip */
 .sample-strip-section {
   display: flex;
@@ -978,6 +1012,7 @@ button {
 .sw-key { background: var(--key-border); }
 .sw-complex { background: var(--complex-border); }
 .sw-poly { background: var(--poly-border); }
+.sw-phrase { background: var(--phrase-border); }
 .sw-cet4 { background: var(--cet4-border); }
 .sw-cet6 { background: var(--cet6-border); }
 .sw-rare { background: var(--rare-border); }
@@ -1076,6 +1111,12 @@ button {
   border-radius: var(--radius-sm);
 }
 
+.para-block.is-speaking {
+  background: var(--bg-subtle);
+  border-left: 3px solid var(--ink-primary);
+  border-radius: var(--radius-sm);
+}
+
 .para-num {
   position: absolute;
   left: 6px;
@@ -1170,6 +1211,11 @@ button {
 .tag-key {
   background: var(--key-border);
   color: #FFFFFF;
+  cursor: pointer;
+}
+
+.tag-key:hover {
+  filter: brightness(0.9);
 }
 
 [data-theme="ink"] .tag-key {
@@ -1210,6 +1256,12 @@ button {
 [data-theme="ink"] .passage-body:not(.hide-polysemy) .sent-span.is-key-sent .vocab-mark.vocab-polysemy {
   background: rgba(244, 63, 94, 0.36);
   color: #FFE4E6;
+}
+
+.passage-body:not(.hide-phrase) .vocab-mark.vocab-phrase {
+  text-decoration: underline dotted var(--phrase-border);
+  text-decoration-thickness: 1.8px;
+  text-underline-offset: 3px;
 }
 
 .passage-body:not(.hide-cet4) .vocab-mark.vocab-cet4 {
@@ -1297,7 +1349,47 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
+  margin-bottom: 8px;
+}
+
+.custom-sent-box {
   margin-bottom: 10px;
+  font-size: 0.78rem;
+}
+
+.custom-sent-box summary {
+  cursor: pointer;
+  color: var(--ink-muted);
+  font-weight: 600;
+  user-select: none;
+}
+
+.custom-sent-box summary:hover {
+  color: var(--ink-primary);
+}
+
+.custom-sent-form {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.custom-sent-form textarea {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  background: var(--bg-surface);
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  resize: vertical;
+}
+
+.custom-sent-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .sent-pill {
@@ -1745,9 +1837,17 @@ button {
 }
 
 .cat-polysemy { background: var(--poly-bg); color: var(--poly-text); }
+.cat-phrase { background: var(--phrase-bg); color: var(--phrase-text); }
 .cat-cet4 { background: var(--cet4-bg); color: var(--cet4-text); }
 .cat-cet6 { background: var(--cet6-bg); color: var(--cet6-text); }
 .cat-rare { background: var(--rare-bg); color: var(--rare-text); }
+
+.key-sent-card.highlighted {
+  outline: 1.5px solid var(--ink-primary);
+  border-radius: var(--radius-sm);
+  padding-left: 8px;
+  padding-right: 8px;
+}
 
 .polysemy-contrast {
   display: flex;
